@@ -161,7 +161,7 @@ export default function SectionForm(props: { sec: Section; set: (key: string, va
   const x = sec.s;
   const styleable = sec.type !== 'header' && sec.type !== 'floatchat';
   const n = (k: string) => (sv(x[k]) === '' ? 0 : Number(x[k]));
-  const touched = ['_pt', '_pb', '_bg', '_color', '_width', '_scheme'].some((k) => sv(x[k]) !== '') || x._hm === true || x._hd === true;
+  const touched = ['_pt', '_pb', '_bg', '_color', '_width', '_scheme', '_mpt', '_mpb', '_mfs', '_malign'].some((k) => sv(x[k]) !== '') || x._hm === true || x._hd === true;
   return (
     <>
       <SectionFields {...props} />
@@ -175,9 +175,15 @@ export default function SectionForm(props: { sec: Section; set: (key: string, va
             <SelectF label="Color scheme" value={sv(x._scheme)} onChange={(v) => set('_scheme', v)} options={[['', 'Theme colors'], ['1', 'Scheme 1'], ['2', 'Scheme 2'], ['3', 'Scheme 3']]} />
             <ColorF label="Section background" value={sv(x._bg)} allowEmpty onChange={(v) => set('_bg', v)} />
             <ColorF label="Section text color" value={sv(x._color)} allowEmpty onChange={(v) => set('_color', v)} />
+            <p className="pt-2 text-xs font-bold uppercase tracking-wide text-slate-500">Phone only</p>
+            <p className="-mt-2 text-xs text-slate-500">These apply to screens narrower than 768px and leave the computer view as it is. Check them with the phone view button at the top.</p>
+            <RangeF label="Space above on phones" value={sv(x._mpt) === '' ? (sv(x._pt) === '' ? 0 : Number(x._pt)) : Number(x._mpt)} onChange={(v) => set('_mpt', String(v))} min={0} max={160} unit="px" />
+            <RangeF label="Space below on phones" value={sv(x._mpb) === '' ? (sv(x._pb) === '' ? 0 : Number(x._pb)) : Number(x._mpb)} onChange={(v) => set('_mpb', String(v))} min={0} max={160} unit="px" />
+            <Seg label="Text size on phones" value={(sv(x._mfs) || 'same') as 'same'} onChange={(v) => set('_mfs', v === 'same' ? '' : v)} options={[['same', 'Same'], ['small', 'Smaller'], ['large', 'Larger']] as [string, string][] as ['same' | 'small' | 'large', string][]} />
+            <Seg label="Text alignment on phones" value={(sv(x._malign) || 'same') as 'same'} onChange={(v) => set('_malign', v === 'same' ? '' : v)} options={[['same', 'Same'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right']] as [string, string][] as ['same' | 'left' | 'center' | 'right', string][]} />
             <BoolF label="Hide on phones" value={x._hm === true} onChange={(v) => set('_hm', v)} />
             <BoolF label="Hide on computers" value={x._hd === true} onChange={(v) => set('_hd', v)} />
-            {touched && <button type="button" className="text-xs font-semibold text-blue-600 hover:underline" onClick={() => { for (const k of ['_pt', '_pb', '_bg', '_color', '_width', '_scheme']) set(k, ''); set('_hm', false); set('_hd', false); }}>Reset section style</button>}
+            {touched && <button type="button" className="text-xs font-semibold text-blue-600 hover:underline" onClick={() => { for (const k of ['_pt', '_pb', '_bg', '_color', '_width', '_scheme', '_mpt', '_mpb', '_mfs', '_malign']) set(k, ''); set('_hm', false); set('_hd', false); }}>Reset section style</button>}
           </div>
         </details>
       )}

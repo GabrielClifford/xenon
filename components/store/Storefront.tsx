@@ -87,7 +87,10 @@ export default function Storefront({
     const bg = safeColor(x._bg, ''); const col = safeColor(x._color, '');
     if (bg) st.background = bg;
     if (col) st.color = col;
-    const cls = [x._width === 'narrow' ? 'xs-secnarrow' : x._width === 'full' ? 'xs-secfull' : '', x._hm === true ? 'xs-hm' : '', x._hd === true ? 'xs-hd' : ''].filter(Boolean).join(' ');
+    if (s(x._mpt)) (st as Record<string, unknown>)['--xs-mpt'] = `${Number(x._mpt)}px`;
+    if (s(x._mpb)) (st as Record<string, unknown>)['--xs-mpb'] = `${Number(x._mpb)}px`;
+    const mob = [s(x._mpt) ? 'xs-mpt' : '', s(x._mpb) ? 'xs-mpb' : '', x._mfs === 'small' ? 'xs-mfs-s' : x._mfs === 'large' ? 'xs-mfs-l' : '', x._malign ? `xs-ma-${String(x._malign)}` : ''];
+    const cls = [...mob, x._width === 'narrow' ? 'xs-secnarrow' : x._width === 'full' ? 'xs-secfull' : '', x._hm === true ? 'xs-hm' : '', x._hd === true ? 'xs-hd' : ''].filter(Boolean).join(' ');
     if (!cls && Object.keys(st).length === 0) return node;
     return <div className={cls || undefined} style={st}>{node}</div>;
   };
