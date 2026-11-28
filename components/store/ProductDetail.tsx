@@ -7,14 +7,31 @@ import { Rail, StoreCard, badgeOf } from '@/components/store/Blocks';
 import ProductGallery from '@/components/store/ProductGallery';
 import { galleryOf } from '@/lib/store/gallery';
 import type { SiteProduct } from '@/components/SiteProducts';
+import { firstAvailable, hasVariants, inStock, optionNames, optionValues, pickVariant, variantKey } from '@/lib/store/variants';
 
 const naira = (n: number) => '₦' + Number(n).toLocaleString('en-NG');
 
 export default function ProductDetail({ p, slug, collections, related, canOrder }: { p: SiteProduct; slug: string; collections: { title: string; href: string }[]; related: SiteProduct[]; canOrder: boolean }) {
   const [qty, setQty] = useState(1);
-  const soldOut = p.stock !== null && p.stock <= 0;
-  const max = p.stock === null ? 10 : Math.max(1, Math.min(10, p.stock));
-  const was = p.compare_at_price && p.compare_at_price > p.price ? p.compare_at_price : 0;
+  const vs = p.variants ?? [];
+  const hv = hasVariants(p);
+  const names = optionNames(vs);
+  const [chosen, setChosen] = useState<Record<string, string>>(() => (hv ? { ...firstAvailable(vs).options } : {}));
+  const v = hv ? pickVariant(vs, chosen) : undefined;
+  // a value is offered only if some in-stock variant has it together with the other choices
+  const offered = (name: string, val: string) => vs.some((x) => inStock(x) && x.options[name] === val && names.every((n) => n === name || !chosen[n] || x.options[n] === chosen[n]));
+  const pick = (name: string, val: string) => {
+    const next = { ...chosen, [name]: val };
+    // if the new combination does not exist, move to the closest one that does
+    const fit = pickVariant(vs, next) ?? vs.find((x) => x.options[name] === val && inStock(x)) ?? vs.find((x) => x.options[name] === val);
+    setChosen(fit ? { ...fit.options } : next); setQty(1);
+  };
+  const price = v ? v.price : p.price;
+  const compare = v ? v.compare_at_price : p.compare_at_price;
+  const stock = v ? v.stock : p.stock;
+  const soldOut = hv ? (!v || !inStock(v)) : stock !== null && stock <= 0;
+  const max = stock === null ? 10 : Math.max(1, Math.min(10, stock));
+  const was = compare && compare > price ? compare : 0;
   const badge = badgeOf(p);
   return (
     <div className="xs-wrap py-8">
@@ -31,10 +48,22 @@ export default function ProductDetail({ p, slug, collections, related, canOrder 
           {p.product_type && <p className="xs-muted mt-1 text-sm">{p.product_type}</p>}
           <p className="mt-4 text-xl">
             {was > 0 && <span className="xs-muted mr-3 line-through">{naira(was)}</span>}
-            <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{naira(p.price)}</span>
+            <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{naira(price)}</span>
           </p>
-          {was > 0 && <p className="xs-sale-price mt-1 text-xs font-bold uppercase tracking-wide">You save {naira(was - p.price)}</p>}
-          <p className="xs-muted mt-2 text-sm">{soldOut ? 'Out of stock' : p.stock !== null && p.stock <= 5 ? `Only ${p.stock} left` : 'In stock'}</p>
+          {was > 0 && <p className="xs-sale-price mt-1 text-xs font-bold uppercase tracking-wide">You save {naira(was - price)}</p>}
+          <p className="xs-muted mt-2 text-sm">{soldOut ? 'Out of stock' : stock !== null && stock <= 5 ? `Only ${stock} left` : 'In stock'}</p>
+
+          {hv && names.map((n) => (
+            <div key={n} className="mt-5">
+              <p className="text-xs font-semibold uppercase tracking-widest">{n}: <span className="xs-muted font-normal normal-case tracking-normal">{chosen[n]}</span></p>
+              <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={n}>
+                {optionValues(vs, n).map((val) => {
+                  const on = chosen[n] === val; const ok = offered(n, val);
+                  return <button key={val} type="button" role="radio" aria-checked={on} onClick={() => pick(n, val)} className={`min-w-[2.75rem] border px-4 py-2 text-sm ${ok ? '' : 'line-through opacity-40'}`} style={{ borderColor: on ? 'var(--xs-text)' : 'var(--xs-border)', background: on ? 'var(--xs-text)' : 'transparent', color: on ? 'var(--xs-bg)' : 'inherit' }}>{val}</button>;
+                })}
+              </div>
+            </div>
+          ))}
 
           {canOrder && !soldOut && (
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -43,7 +72,7 @@ export default function ProductDetail({ p, slug, collections, related, canOrder 
                 <span className="w-10 text-center text-sm font-semibold" aria-live="polite">{qty}</span>
                 <button className="p-3" onClick={() => setQty((n) => Math.min(max, n + 1))} aria-label="More"><Plus className="h-4 w-4" /></button>
               </div>
-              <button className="xs-btn flex-1" onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: p.id, qty } }))}><ShoppingBag className="h-4 w-4" />Add to cart</button>
+              <button className="xs-btn flex-1" onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: v ? variantKey(p.id, v.id) : p.id, qty } }))}><ShoppingBag className="h-4 w-4" />Add to cart</button>
             </div>
           )}
           {!canOrder && <p className="mt-6 rounded bg-amber-50 px-4 py-3 text-sm text-amber-800">We are not taking orders right now. Please check back soon.</p>}

@@ -1,5 +1,6 @@
 'use client';
 
+import { cartPoolOf, readVariants } from '@/lib/store/variants';
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Storefront, { type PageLink } from '@/components/store/Storefront';
@@ -47,7 +48,9 @@ export default function StorePreview() {
         supabase.from('collection_products').select('collection_id, product_id, position').eq('business_id', b.id),
       ]);
       const pr = (full.error ? (await q(base)).data : full.data) as unknown as SiteProduct[] | null;
-      const list = (pr ?? []).map((p) => ({ ...p, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [] }));
+      const { data: vrows } = await supabase.from('product_variants').select('id, product_id, title, option_values, price, compare_at_price, stock, position').eq('business_id', b.id);
+      const vmap = readVariants(vrows ?? []);
+      const list = (pr ?? []).map((p) => ({ ...p, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [], variants: vmap[p.id] }));
       setProducts(list.length > 0 ? list : sampleProducts);
       setCollections(list.length > 0 && colRows ? buildCollections(colRows as Record<string, unknown>[], (mem ?? []) as { collection_id: string; product_id: string; position?: number | null }[], list) : []);
       setPages((pg ?? []) as PageLink[]);
@@ -113,7 +116,7 @@ export default function StorePreview() {
   const prod = products.find((p) => (p.handle || p.id) === route.handle) ?? products[0];
   const main = tpl === 'collection' ? <CollectionView key={col?.id ?? 'sample'} title={col?.title ?? 'Collection name'} products={colProducts} slug={info.slug} others={col ? others : []} current={col?.id ?? ''} />
     : tpl === 'product' && prod ? <ProductDetail key={prod.id} p={prod} slug={info.slug} canOrder collections={[]} related={products.filter((p) => p.id !== prod.id).slice(0, 4)} />
-    : tpl === 'cart' && shop ? <CartView products={products} slug={info.slug} businessId={shop.businessId} canOrder={false} minOrder={0} sample />
+    : tpl === 'cart' && shop ? <CartView products={cartPoolOf(products)} slug={info.slug} businessId={shop.businessId} canOrder={false} minOrder={0} sample />
     : tpl === 'page' ? <article className="prose max-w-none"><h1 className="xs-h2">Page title</h1><p className="mt-4">This is where the text of your pages (About us, Delivery, Contact...) appears.</p></article>
     : null;
   return (

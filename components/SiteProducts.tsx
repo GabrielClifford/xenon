@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { allSoldOut, hasVariants, lowestPrice, pricesDiffer, type Variant } from '@/lib/store/variants';
+import { productHref } from '@/lib/store/collections';
 import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { clearCheckoutSession, saveCheckout } from '@/lib/shop/saveCheckout';
@@ -29,6 +31,9 @@ export type SiteProduct = {
   photo_url: string | null;
   image_url?: string | null;
   images?: string[] | null;
+  variants?: Variant[]; // sizes, colours and so on, each with its own price and stock
+  product_id?: string; // set on the cart copy of a variant: the product it belongs to
+  variant_id?: string;
   stock: number | null;
   taxable: boolean;
   handle?: string | null;
@@ -492,7 +497,7 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
       p_address: form.address,
       p_note: noteText,
       p_payment: po.base,
-      p_items: lines.map((l) => ({ product_id: l.p.id, quantity: l.qty })),
+      p_items: lines.map((l) => ({ product_id: l.p.product_id ?? l.p.id, ...(l.p.variant_id ? { variant_id: l.p.variant_id } : {}), quantity: l.qty })),
       p_code: discount?.code ?? null,
       p_email: opt.email === 'off' ? null : form.email,
       p_company: opt.company === 'off' ? null : form.company,
@@ -617,7 +622,8 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
               {!flat && (categoryGroups.size > 1 || layout === 'rows') && <div className="mb-4 flex items-end justify-between"><h3 className="text-lg font-semibold text-slate-700">{category}</h3>{layout === 'rows' && <span className="text-xs text-slate-500">{items.length} items</span>}</div>}
               <div className={layout === 'rows' ? 'xs-rows flex flex-nowrap gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'xs-grid grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4'}>
                 {items.map((pr) => {
-                  const soldOut = pr.stock !== null && pr.stock <= 0;
+                  const hv = hasVariants(pr);
+                  const soldOut = hv ? allSoldOut(pr) : pr.stock !== null && pr.stock <= 0;
                   const qty = cart[pr.id] ?? 0;
                   const was = pr.compare_at_price && pr.compare_at_price > pr.price ? pr.compare_at_price : 0;
                   return (
@@ -645,13 +651,16 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
                         {pr.product_type && <p className="mt-0.5 text-xs text-slate-500">{pr.product_type}</p>}
                         <p className="xs-price mt-2 font-bold text-slate-900">
                           {was > 0 && <span className="mr-2 text-sm font-normal text-slate-400 line-through">{naira(was)}</span>}
-                          <span className={was > 0 ? 'xs-sale-price text-red-700' : ''}>{naira(pr.price)}</span>
+                          <span className={was > 0 ? 'xs-sale-price text-red-700' : ''}>{hv && pricesDiffer(pr) ? 'From ' : ''}{naira(hv ? lowestPrice(pr) : pr.price)}</span>
                         </p>
                         {was > 0 && <div className="xs-sale-price text-[11px] font-semibold uppercase tracking-wide text-red-700">Save {naira(was - pr.price)}</div>}
                         {taxCfg.enabled && taxCfg.inclusive && pr.taxable && (
                           <p className="text-[11px] text-slate-400">incl. {taxCfg.label}</p>
                         )}
-                        {canOrder && !soldOut && (
+                        {canOrder && !soldOut && hv && shop && (
+                          <Link href={productHref(shop.slug, pr)} className="xs-add mt-3 block w-full rounded-lg bg-blue-600 py-2 text-center text-sm font-semibold text-white hover:bg-blue-700">Choose options</Link>
+                        )}
+                        {canOrder && !soldOut && !hv && (
                           qty === 0 ? (
                             <button
                               onClick={() => setQty(pr, 1)}

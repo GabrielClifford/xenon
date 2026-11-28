@@ -6,6 +6,7 @@ import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Plus } from 'lucide-
 import { createClient } from '@/lib/supabase/client';
 import { productHref } from '@/lib/store/collections';
 import type { SiteProduct } from '@/components/SiteProducts';
+import { allSoldOut, hasVariants, lowestPrice, pricesDiffer } from '@/lib/store/variants';
 
 const naira = (n: number) => '₦' + Number(n).toLocaleString('en-NG');
 
@@ -22,7 +23,8 @@ export const badgeOf = (p: SiteProduct) => {
 };
 
 export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SiteProduct; slug: string; portrait?: boolean; width?: string }) {
-  const soldOut = p.stock !== null && p.stock <= 0;
+  const hv = hasVariants(p);
+  const soldOut = hv ? allSoldOut(p) : p.stock !== null && p.stock <= 0;
   const was = p.compare_at_price && p.compare_at_price > p.price ? p.compare_at_price : 0;
   const custom = badgeOf(p);
   const href = productHref(slug, p);
@@ -43,9 +45,12 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
         {p.product_type && <p className="xs-muted mt-0.5 text-xs">{p.product_type}</p>}
         <p className="mt-1.5 text-sm">
           {was > 0 && <span className="xs-muted mr-2 line-through">{naira(was)}</span>}
-          <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{naira(p.price)}</span>
+          <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{hv && pricesDiffer(p) ? 'From ' : ''}{naira(hv ? lowestPrice(p) : p.price)}</span>
         </p>
         {was > 0 && <div className="xs-sale-price mt-0.5 text-[11px] font-bold uppercase tracking-wide">Save {naira(was - p.price)}</div>}
+        {hv && !soldOut ? (
+          <Link href={href} className="xs-add xs-btn-secondary mt-3 !flex !w-full !justify-center !py-2 !text-xs uppercase tracking-widest">Choose options</Link>
+        ) : (
         <button
           type="button"
           disabled={soldOut}
@@ -54,6 +59,7 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
         >
           {soldOut ? 'Sold out' : <><Plus className="h-3.5 w-3.5" />Add to cart</>}
         </button>
+        )}
       </div>
     </div>
   );
@@ -339,7 +345,8 @@ export function MultiColumn({ heading, cols, perRow, shape, align, button, phone
 
 // one product shown big: photo, price, a short description and Add to cart
 export function FeaturedProduct({ p, slug, heading, button, showDesc, imageRight }: { p: SiteProduct; slug: string; heading: string; button: string; showDesc: boolean; imageRight: boolean }) {
-  const soldOut = p.stock !== null && p.stock <= 0;
+  const hv = hasVariants(p);
+  const soldOut = hv ? allSoldOut(p) : p.stock !== null && p.stock <= 0;
   const was = p.compare_at_price && p.compare_at_price > p.price ? p.compare_at_price : 0;
   const href = productHref(slug, p);
   const desc = (p.description ?? '').trim();
@@ -356,12 +363,12 @@ export function FeaturedProduct({ p, slug, heading, button, showDesc, imageRight
           <h3 className="xs-h2 mt-1"><Link href={href} className="hover:underline">{p.name}</Link></h3>
           <p className="mt-3 text-lg">
             {was > 0 && <span className="xs-muted mr-2 line-through">{naira(was)}</span>}
-            <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{naira(p.price)}</span>
+            <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{hv && pricesDiffer(p) ? 'From ' : ''}{naira(hv ? lowestPrice(p) : p.price)}</span>
           </p>
           {was > 0 && <p className="xs-sale-price mt-1 text-xs font-bold uppercase tracking-wide">Save {naira(was - p.price)}</p>}
           {showDesc && desc && <p className="xs-muted mt-4 max-w-md leading-relaxed">{desc.length > 260 ? `${desc.slice(0, 260).trimEnd()}...` : desc}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-4">
-            <button type="button" disabled={soldOut} className="xs-btn disabled:opacity-40" onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: p.id } }))}>{soldOut ? 'Sold out' : button || 'Add to cart'}</button>
+            {hv && !soldOut ? <Link href={href} className="xs-btn">Choose options</Link> : <button type="button" disabled={soldOut} className="xs-btn disabled:opacity-40" onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: p.id } }))}>{soldOut ? 'Sold out' : button || 'Add to cart'}</button>}
             <Link href={href} className="text-sm underline">View full details</Link>
           </div>
         </div>

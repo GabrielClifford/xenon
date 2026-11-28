@@ -1,3 +1,4 @@
+import { cartPoolOf } from '@/lib/store/variants';
 import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -30,7 +31,7 @@ async function View({ params }: P) {
   return (
     <>
       <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} template="checkout" engine={false} wide>
-        <SiteProducts products={[]} cartPool={d.products} shop={d.shop} hideGrid hideCartPill checkoutPage />
+        <SiteProducts products={[]} cartPool={cartPoolOf(d.products)} shop={d.shop} hideGrid hideCartPill checkoutPage />
       </Storefront>
       <ConsentGate businessId={d.b.id} privacy={d.privacy} privacyHref={d.privacyHref} />
     </>

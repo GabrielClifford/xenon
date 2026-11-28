@@ -1,5 +1,6 @@
 'use client';
 
+import { cartPoolOf } from '@/lib/store/variants';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Truck, ShieldCheck, Phone, CreditCard, Gift, Clock, Heart, Star, Search, ShoppingBag, ChevronDown, MessageCircle, Menu, X, User, Music2, ArrowRight, Sparkles, Leaf, Ruler, RefreshCw, Award, Package, Layers, Sun } from 'lucide-react';
@@ -177,7 +178,7 @@ export default function Storefront({
         );
       }
       case 'products':
-        return <SiteProducts products={products} shop={shop} heading={s(x.heading) || 'Products'} cartPool={products} hideTrack={x.showTrack === false} themed layout={x.layout === 'rows' ? 'rows' : 'grid'} portrait={x.portrait === true} hideCartPill={cartInHeader} checkoutHref={checkoutHref} cartHref={cartHref} />;
+        return <SiteProducts products={products} shop={shop} heading={s(x.heading) || 'Products'} cartPool={cartPoolOf(products)} hideTrack={x.showTrack === false} themed layout={x.layout === 'rows' ? 'rows' : 'grid'} portrait={x.portrait === true} hideCartPill={cartInHeader} checkoutHref={checkoutHref} cartHref={cartHref} />;
       case 'multicolumn': {
         const cols: Col[] = arr<Record<string, string>>(x.cols).map((c) => {
           const l = link(c.link);
@@ -599,7 +600,7 @@ export default function Storefront({
       })}
       {tpl !== 'home' && !tplSecs.some((z) => z.type === 'main') && <main className={`xs-wrap py-12 ${tpl === 'page' && !wide ? 'max-w-3xl' : ''}`}>{children}</main>}
       {/* the cart and checkout live here when the page has no products section (collection, product and info pages) */}
-      {engine && !(tpl === 'home' && tplSecs.some((z) => z.type === 'products')) && <SiteProducts products={[]} cartPool={products} shop={shop} hideGrid hideCartPill={cartInHeader} checkoutHref={checkoutHref} cartHref={cartHref} />}
+      {engine && !(tpl === 'home' && tplSecs.some((z) => z.type === 'products')) && <SiteProducts products={[]} cartPool={cartPoolOf(products)} shop={shop} hideGrid hideCartPill={cartInHeader} checkoutHref={checkoutHref} cartHref={cartHref} />}
     </div>
   );
 }

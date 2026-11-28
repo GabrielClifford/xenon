@@ -4,6 +4,7 @@ import { readPolicies, isPublished } from '@/lib/policies';
 import { buildShop } from '@/lib/store/shop';
 import type { SiteProduct } from '@/components/SiteProducts';
 import { allCollection, buildCollections, type StoreCollection } from '@/lib/store/collections';
+import { readVariants } from '@/lib/store/variants';
 
 export const PRODUCT_COLS = 'id, name, description, price, category, photo_url, image_url, images, stock, taxable, handle, compare_at_price, vendor, product_type, tags, created_at';
 const BASE_COLS = 'id, name, description, price, category, photo_url, stock, taxable';
@@ -13,7 +14,10 @@ export async function loadProducts(supabase: ReturnType<typeof anon>, businessId
   const q = (cols: string) => supabase.from('products').select(cols).eq('business_id', businessId).eq('available', true).order('created_at', { ascending: true });
   const full = await q(PRODUCT_COLS);
   const rows = full.error ? (await q(BASE_COLS)).data : full.data;
-  return ((rows ?? []) as unknown as SiteProduct[]).map((p) => ({ ...p, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [] }));
+  // sizes, colours and so on; if the table cannot be read, products simply show without options
+  const { data: vrows } = await supabase.from('product_variants').select('id, product_id, title, option_values, price, compare_at_price, stock, position').eq('business_id', businessId);
+  const variants = readVariants(vrows ?? []);
+  return ((rows ?? []) as unknown as SiteProduct[]).map((p) => ({ ...p, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [], variants: variants[p.id] })); 
 }
 
 export async function loadCollections(supabase: ReturnType<typeof anon>, businessId: string, products: SiteProduct[]): Promise<StoreCollection[]> {
