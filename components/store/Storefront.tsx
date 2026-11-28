@@ -300,7 +300,7 @@ export default function Storefront({
         if (x.style === 'marquee' && list.length > 0) {
           return (
             <section className="overflow-hidden py-[var(--xs-sec-y,3rem)]" aria-label="Customer reviews">
-              <style dangerouslySetInnerHTML={{ __html: '@keyframes xs-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}.xs-track{display:flex;width:max-content;animation:xs-scroll 70s linear infinite}.xs-track:hover{animation-play-state:paused}@media(prefers-reduced-motion:reduce){.xs-track{animation:none}}' }} />
+              <style dangerouslySetInnerHTML={{ __html: '@keyframes xs-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}.xs-track{display:flex;width:max-content;animation:xs-scroll 70s linear infinite}@media(hover:hover){.xs-track:hover{animation-play-state:paused}}' }} />
               {head}
               <div className="xs-track mt-8">
                 {[0, 1].map((c) => <div key={c} className="flex shrink-0" aria-hidden={c === 1}>{list.map((it, i) => <div key={i} className="mx-2 w-[280px] shrink-0">{card(it, i, 'h-full')}</div>)}</div>)}
@@ -322,7 +322,7 @@ export default function Storefront({
         const group = [...list, ...list];
         return (
           <section aria-label="Highlights" className="overflow-hidden border-y py-4" style={{ borderColor: 'var(--xs-border)', background: safeColor(x.bg, 'var(--xs-card)'), color: safeColor(x.color, '') || undefined }}>
-            <style dangerouslySetInnerHTML={{ __html: `@keyframes xs-mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}.xs-mq-track{display:flex;width:max-content;animation:xs-mq ${secs}s linear infinite}@media(prefers-reduced-motion:reduce){.xs-mq-track{animation:none}}` }} />
+            <style dangerouslySetInnerHTML={{ __html: `@keyframes xs-mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}.xs-mq-track{display:flex;width:max-content;animation:xs-mq ${secs}s linear infinite}` }} />
             <div className="xs-mq-track">
               {[0, 1].map((c) => (
                 <div key={c} className="flex shrink-0 items-center" aria-hidden={c === 1}>

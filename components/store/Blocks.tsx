@@ -254,17 +254,15 @@ export function Slideshow({ slides, height, autoplay, seconds, arrows, dots, ali
 }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [calm, setCalm] = useState(false); // people who asked their device for less motion get no automatic change
   const touch = useRef<number | null>(null);
   const n = slides.length;
   const cur = Math.min(i, Math.max(0, n - 1));
   const go = (k: number) => setI(((k % n) + n) % n);
-  useEffect(() => { setCalm(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true); }, []);
   useEffect(() => {
-    if (!autoplay || calm || paused || n < 2) return;
+    if (!autoplay || paused || n < 2) return;
     const t = setInterval(() => setI((x) => (x + 1) % n), Math.max(3, seconds) * 1000);
     return () => clearInterval(t);
-  }, [autoplay, calm, paused, n, seconds]);
+  }, [autoplay, paused, n, seconds]);
   if (n === 0) return null;
   const left = align === 'left';
   return (
