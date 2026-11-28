@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { SCHEME_LABELS, type FontRole, type HKey, type ThemeSettings } from '@/lib/store/theme';
+import { CORNER_STYLES, SCHEME_LABELS, contrastRatio, readableOn, type FontRole, type HKey, type ThemeSettings } from '@/lib/store/theme';
 import { BoolF, ColorF, FontF, Field, RangeF, Seg, inp } from './fields';
 
 type Upd = (fn: (s: ThemeSettings) => void) => void;
@@ -30,7 +30,34 @@ export default function SettingsPanel({ s, upd }: { s: ThemeSettings; upd: Upd }
   const g = (t: string, children: React.ReactNode) => <Group title={t} open={open === t} onToggle={() => setOpen(open === t ? '' : t)}>{children}</Group>;
   return (
     <div>
-      {g('Colors', COLOR_LABELS.map(([k, l]) => <ColorF key={k} label={l} value={s.colors[k]} onChange={(v) => upd((d) => { d.colors[k] = v; })} />))}
+      {g('Colors', <>
+        {([['text', 'background', 'Text on page background'], ['primaryText', 'primary', 'Text on buttons']] as const).map(([fg, bg, label]) => {
+          const r = contrastRatio(s.colors[fg], s.colors[bg]);
+          if (r === null || r >= 4.5) return null;
+          return (
+            <div key={fg} className="mb-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+              {label} is hard to read (contrast {r.toFixed(1)}, aim for 4.5 or more).
+              <button onClick={() => upd((d) => { d.colors[fg] = readableOn(d.colors[bg]); })} className="ml-2 rounded bg-amber-600 px-2 py-1 font-semibold text-white">Fix it</button>
+            </div>
+          );
+        })}
+        {COLOR_LABELS.map(([k, l]) => <ColorF key={k} label={l} value={s.colors[k]} onChange={(v) => upd((d) => { d.colors[k] = v; })} />)}
+        <ColorF label="Secondary buttons and outlines" allowEmpty value={s.colors.secondary} onChange={(v) => upd((d) => { d.colors.secondary = v; })} />
+      </>)}
+      {g('Corner style', <>
+        <p className="mb-3 text-xs text-slate-500">One tap sets the corners of buttons, input boxes, product cards, badges and pop-ups together. You can still fine-tune each one in its own group below.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {CORNER_STYLES.map((c) => {
+            const on = s.buttons.radius === c.r.btn && s.cards.radius === c.r.card && s.inputs.radius === c.r.input;
+            return (
+              <button key={c.id} onClick={() => upd((d) => { d.buttons.radius = c.r.btn; d.buttons.sRadius = c.r.sBtn; d.buttons.pill = c.r.pill; d.inputs.radius = c.r.input; d.cards.radius = c.r.card; d.popovers.radius = c.r.pop; d.badges.radius = c.r.badge; })}
+                aria-pressed={on} className={`rounded-lg border p-3 text-left text-sm font-semibold ${on ? 'border-blue-600 bg-blue-50' : 'border-slate-300'}`}>
+                <span className="mb-2 block h-6 w-full border-2 border-slate-700" style={{ borderRadius: Math.min(c.r.card, 12) }} />{c.label}
+              </button>
+            );
+          })}
+        </div>
+      </>)}
       {g('Typography', <>
         {ROLES.map(([r, l]) => <FontF key={r} label={`${l} font`} value={s.fonts[r]} onChange={(v) => upd((d) => { d.fonts[r] = v; })} />)}
         <RangeF label="Paragraph size" min={12} max={20} unit="px" value={s.paragraph.size} onChange={(v) => upd((d) => { d.paragraph.size = v; })} />
@@ -64,6 +91,7 @@ export default function SettingsPanel({ s, upd }: { s: ThemeSettings; upd: Upd }
         ))}</>)}
       {g('Layout', <>
         <Seg label="Page width" value={s.page.width} options={[['narrow', 'Narrow'], ['normal', 'Normal'], ['wide', 'Wide']]} onChange={(v) => upd((d) => { d.page.width = v; })} />
+        <RangeF label="Exact content width (0 = use the choice above)" min={0} max={1920} unit="px" value={s.page.px} onChange={(v) => upd((d) => { d.page.px = v > 0 && v < 640 ? 640 : v; })} />
         <Seg label="Space between sections" value={s.page.spacing} options={[['compact', 'Compact'], ['normal', 'Normal'], ['spacious', 'Spacious']]} onChange={(v) => upd((d) => { d.page.spacing = v; })} /></>)}
       {g('Cart', <>
         <Seg label="When a customer opens the cart" value={s.cart.type} options={[['drawer', 'Slide-out drawer'], ['page', 'Cart page']]} onChange={(v) => upd((d) => { d.cart.type = v; })} />

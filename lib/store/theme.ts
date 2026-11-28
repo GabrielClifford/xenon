@@ -17,14 +17,14 @@ export const SCHEME_LABELS = ['Scheme 1', 'Scheme 2', 'Scheme 3'] as const;
 export type ThemeSettings = {
   colors: {
     text: string; background: string; card: string; border: string; muted: string;
-    primary: string; primaryText: string; accent: string;
+    primary: string; primaryText: string; accent: string; secondary: string; // secondary: '' = same as text
     saleBg: string; saleText: string; soldBg: string; soldText: string;
     inputBg: string; inputText: string; inputBorder: string; drawerBg: string;
   };
   fonts: Record<FontRole, string>;
   paragraph: { size: number; lh: Tri };
   h: Record<HKey, Preset>;
-  page: { width: 'narrow' | 'normal' | 'wide'; spacing: 'compact' | 'normal' | 'spacious' };
+  page: { width: 'narrow' | 'normal' | 'wide'; spacing: 'compact' | 'normal' | 'spacious'; px: number }; // px: exact content width, 0 = use the width choice
   // three named color schemes; any section can use one (Section style > Color scheme)
   schemes: Scheme[];
   cart: { type: 'drawer' | 'page' };
@@ -87,7 +87,7 @@ const t = (size: number, lh: Tri, font: FontRole, ls: Tri = 'normal', upper = fa
 export const defaultSettings: ThemeSettings = {
   colors: {
     text: '#0f172a', background: '#ffffff', card: '#ffffff', border: '#e2e8f0', muted: '#64748b',
-    primary: '#0f172a', primaryText: '#ffffff', accent: '#2563eb',
+    primary: '#0f172a', primaryText: '#ffffff', accent: '#2563eb', secondary: '',
     saleBg: '#fee2e2', saleText: '#991b1b', soldBg: '#eef1ea', soldText: '#0f172a',
     inputBg: '#ffffff', inputText: '#0f172a', inputBorder: '#cbd5e1', drawerBg: '#ffffff',
   },
@@ -97,7 +97,7 @@ export const defaultSettings: ThemeSettings = {
     h1: t(52, 'tight', 'heading'), h2: t(40, 'tight', 'heading'), h3: t(30, 'normal', 'heading'),
     h4: t(22, 'tight', 'heading'), h5: t(14, 'loose', 'subheading'), h6: t(12, 'loose', 'subheading'),
   },
-  page: { width: 'normal', spacing: 'normal' },
+  page: { width: 'normal', spacing: 'normal', px: 0 },
   schemes: [
     { background: '#ffffff', text: '#111111', primary: '#111111', primaryText: '#ffffff', border: '#ededed' },
     { background: '#f5f5f2', text: '#111111', primary: '#111111', primaryText: '#ffffff', border: '#e1e1dc' },
@@ -203,6 +203,26 @@ export function freshTheme(_template?: string): ThemeData {
 }
 
 // ---------- reading from the database ----------
+// how readable one colour is on another (1 to 21; 4.5 or more is comfortable for text)
+export function contrastRatio(a: string, b: string): number | null {
+  const lum = (h: string) => {
+    const m = /^#([0-9a-f]{6})/i.exec(h.trim()); if (!m) return null;
+    const v = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  };
+  const x = lum(a), y = lum(b); if (x === null || y === null) return null;
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+export const readableOn = (bg: string) => ((contrastRatio('#000000', bg) ?? 0) >= (contrastRatio('#ffffff', bg) ?? 0) ? '#000000' : '#ffffff');
+
+// one-click corner styles: set every radius together
+export const CORNER_STYLES: { id: string; label: string; r: { btn: number; sBtn: number; pill: number; input: number; card: number; pop: number; badge: number } }[] = [
+  { id: 'square', label: 'Square', r: { btn: 0, sBtn: 0, pill: 0, input: 0, card: 0, pop: 0, badge: 0 } },
+  { id: 'soft', label: 'Soft', r: { btn: 6, sBtn: 6, pill: 6, input: 6, card: 8, pop: 12, badge: 4 } },
+  { id: 'rounded', label: 'Rounded', r: { btn: 14, sBtn: 14, pill: 14, input: 12, card: 16, pop: 20, badge: 12 } },
+  { id: 'pill', label: 'Pill', r: { btn: 60, sBtn: 60, pill: 60, input: 30, card: 24, pop: 28, badge: 100 } },
+];
+
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 export const safeColor = (v: unknown, fallback = ''): string => (typeof v === 'string' && (HEX.test(v.trim()) || v.trim() === 'transparent') ? v.trim() : fallback);
 const num = (v: unknown, min: number, max: number, d: number) => {
@@ -243,7 +263,7 @@ function readSettings(raw: unknown): ThemeSettings {
   return {
     colors, fonts, h,
     paragraph: { size: num(r.paragraph?.size, 10, 20, d.paragraph.size), lh: oneOf(r.paragraph?.lh, ['tight', 'normal', 'loose'] as const, d.paragraph.lh) },
-    page: { width: oneOf(r.page?.width, ['narrow', 'normal', 'wide'] as const, d.page.width), spacing: oneOf(r.page?.spacing, ['compact', 'normal', 'spacious'] as const, d.page.spacing) },
+    page: { width: oneOf(r.page?.width, ['narrow', 'normal', 'wide'] as const, d.page.width), spacing: oneOf(r.page?.spacing, ['compact', 'normal', 'spacious'] as const, d.page.spacing), px: (() => { const n = Number(r.page?.px); return Number.isFinite(n) && n >= 640 ? Math.min(1920, Math.round(n)) : 0; })() },
     schemes: d.schemes.map((ds, i) => {
       const sc = (Array.isArray(r.schemes) ? r.schemes[i] : undefined) as Partial<Scheme> | undefined;
       return { background: safeColor(sc?.background, ds.background), text: safeColor(sc?.text, ds.text), primary: safeColor(sc?.primary, ds.primary), primaryText: safeColor(sc?.primaryText, ds.primaryText), border: safeColor(sc?.border, ds.border) };
@@ -376,7 +396,7 @@ export function themeCss(s: ThemeSettings): string {
   const badgePos = s.badges.position === 'tr' ? 'top:8px;right:8px;left:auto;bottom:auto' : s.badges.position === 'bl' ? 'bottom:8px;left:8px;top:auto;right:auto' : 'top:8px;left:8px;bottom:auto;right:auto';
 
   const rules = [
-    `.xs-store{--xs-text:${c.text};--xs-bg:${c.background};--xs-card:${c.card};--xs-border:${c.border};--xs-muted:${c.muted};--xs-primary:${c.primary};--xs-primary-text:${c.primaryText};--xs-accent:${c.accent};--xs-width:${WIDTH[s.page.width]};--xs-sec-y:${SPACING[s.page.spacing]};--xs-cols-m:${s.cards.mobileColumns};--xs-cols-d:${s.cards.columns};`
+    `.xs-store{--xs-text:${c.text};--xs-bg:${c.background};--xs-card:${c.card};--xs-border:${c.border};--xs-muted:${c.muted};--xs-primary:${c.primary};--xs-primary-text:${c.primaryText};--xs-accent:${c.accent};${c.secondary ? `--xs-secondary:${c.secondary};` : ''}--xs-width:${s.page.px > 0 ? s.page.px + 'px' : WIDTH[s.page.width]};--xs-sec-y:${SPACING[s.page.spacing]};--xs-cols-m:${s.cards.mobileColumns};--xs-cols-d:${s.cards.columns};`
       + `font-family:${role('body')};font-size:${s.paragraph.size}px;line-height:${LH[s.paragraph.lh]};color:var(--xs-text);background:var(--xs-bg);min-height:100vh}`,
     `.xs-store *{box-sizing:border-box}`,
     `.xs-store .xs-wrap{max-width:var(--xs-width);margin:0 auto;padding-left:20px;padding-right:20px}`,
@@ -391,7 +411,7 @@ export function themeCss(s: ThemeSettings): string {
     `.xs-store .xs-btn:hover,.xs-store .xs-btn-primary:hover{opacity:.88}`,
     `.xs-store .xs-btn-outline{background:transparent!important;color:inherit!important;border:1px solid currentColor!important;border-radius:${s.buttons.radius}px!important;padding:14px 30px;display:inline-flex;align-items:center;gap:12px;font-weight:700;text-transform:uppercase;letter-spacing:.2em;font-size:12px;text-decoration:none;transition:background .2s,color .2s}`,
     `.xs-store .xs-btn-outline:hover{background:var(--xs-bg)!important;color:var(--xs-text)!important}`,
-    `.xs-store .xs-btn-secondary{background:transparent!important;color:var(--xs-text)!important;border:${Math.max(1, s.buttons.sBorder)}px solid var(--xs-text)!important;border-radius:${s.buttons.sRadius}px!important;padding:12px 26px;display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:none;cursor:pointer}`,
+    `.xs-store .xs-btn-secondary{background:transparent!important;color:var(--xs-secondary,var(--xs-text))!important;border:${Math.max(1, s.buttons.sBorder)}px solid var(--xs-secondary,var(--xs-text))!important;border-radius:${s.buttons.sRadius}px!important;padding:12px 26px;display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:none;cursor:pointer}`,
     `.xs-store .xs-pill{border:1px solid var(--xs-border);border-radius:${s.buttons.pill}px;padding:4px 12px;font-size:12px}`,
     // existing shopping UI (SiteProducts) picks these up
     `.xs-store .xs-section{background:transparent!important;padding-top:48px!important;padding-bottom:48px!important}`,
