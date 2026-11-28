@@ -36,6 +36,11 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const [cols, setCols] = useState<{ id: string; title: string; handle?: string }[]>([]);
   const [prods, setProds] = useState<{ id: string; title: string }[]>([]);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [savedName, setSavedName] = useState('');
+  const [draftAt, setDraftAt] = useState(''); // a draft found on this device from an earlier session
+  const draftRef = useRef<{ name: string; theme: ThemeData } | null>(null);
+  const draftKey = `xenon-theme-draft-${themeId}`;
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const lastPush = useRef(0);
@@ -53,7 +58,19 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
       setProds(((pr ?? []) as { id: string; name: string }[]).filter((p) => p.name).map((p) => ({ id: p.id, title: p.name })));
       if (!row) return setMsg('Theme not found.');
       const t = readTheme(row);
-      setName(row.name); setData(t); setSaved(JSON.stringify(t));
+      setName(row.name); setSavedName(row.name); setData(t); setSaved(JSON.stringify(t));
+      // changes that were never saved (closed tab, crash, lost signal) are kept on this device
+      try {
+        const raw = window.localStorage.getItem(`xenon-theme-draft-${themeId}`);
+        if (raw) {
+          const d = JSON.parse(raw) as { at?: string; name?: string; theme?: { settings?: unknown; sections?: unknown } };
+          if (d?.theme) {
+            const dt = readTheme({ settings: d.theme.settings, sections: d.theme.sections });
+            if (JSON.stringify(dt) !== JSON.stringify(t)) { draftRef.current = { name: typeof d.name === 'string' && d.name.trim() ? d.name : row.name, theme: dt }; setDraftAt(d.at ?? ' '); }
+            else window.localStorage.removeItem(`xenon-theme-draft-${themeId}`);
+          }
+        }
+      } catch { /* a private window can refuse storage; the editor still works */ }
       setHistory(Array.isArray(row.history) ? (row.history as Snap[]) : []);
     })();
   }, [supabase, themeId, businessId]);
@@ -72,7 +89,18 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     return () => window.removeEventListener('message', on);
   }, [data, post]);
 
-  const dirty = !!data && JSON.stringify(data) !== saved;
+  const dirty = !!data && (JSON.stringify(data) !== saved || name !== savedName);
+  // autosave a draft on this device (never to the live store, so customers only see what you press Save on)
+  useEffect(() => {
+    if (!data || draftAt) return; // while an old draft waits for your answer, it is not overwritten
+    const t = setTimeout(() => {
+      try {
+        if (dirty) window.localStorage.setItem(draftKey, JSON.stringify({ at: new Date().toISOString(), name, theme: data }));
+        else window.localStorage.removeItem(draftKey);
+      } catch { /* storage full or blocked */ }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [data, name, dirty, draftKey, draftAt]);
   useEffect(() => {
     const f = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); };
     window.addEventListener('beforeunload', f);
@@ -95,15 +123,40 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const redo = () => { if (!future.length || !data) return; setPast((p) => [...p, data]); setData(future[0]); setFuture(future.slice(1)); lastPush.current = 0; };
 
   async function save() {
-    if (!data) return;
-    setSaving(true); setMsg('');
+    if (!data || saving) return;
+    setSaving(true); setMsg(''); setFailed(false);
     const prev = JSON.parse(saved) as ThemeData;
     const hist = [{ at: new Date().toISOString(), settings: prev.settings, sections: prev.sections }, ...history].slice(0, 10);
     const { error } = await supabase.from('store_themes').update({ name: name.trim() || 'Theme', settings: data.settings, sections: data.sections, history: hist }).eq('id', themeId);
     setSaving(false);
-    if (error) return setMsg(error.message);
+    if (error) { setFailed(true); return setMsg(`Could not save: ${error.message}. Your changes are still here, and a copy is kept on this device. Try again.`); }
+    try { window.localStorage.removeItem(draftKey); } catch { /* ignore */ }
+    setDraftAt(''); draftRef.current = null; setSavedName(name);
     setSaved(JSON.stringify(data)); setHistory(hist); setMsg('Saved. If this is your current theme, customers see it now.');
   }
+  const acts = useRef({ undo, redo, save });
+  acts.current = { undo, redo, save };
+  // Ctrl/Cmd + Z undo, Ctrl/Cmd + Y or Shift+Z redo, Ctrl/Cmd + S save (typing boxes keep their own undo)
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+      if (key === 's') { e.preventDefault(); void acts.current?.save(); return; }
+      if (typing) return;
+      if (key === 'z' && !e.shiftKey) { e.preventDefault(); acts.current?.undo(); }
+      else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); acts.current?.redo(); }
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+  function restoreDraft() {
+    const d = draftRef.current; if (!d || !data) return;
+    setPast((p) => [...p.slice(-49), data]); setFuture([]);
+    setData(d.theme); setName(d.name); draftRef.current = null; setDraftAt(''); setMsg('Your unsaved changes are back. Press Save to publish them.');
+  }
+  function discardDraft() { try { window.localStorage.removeItem(draftKey); } catch { /* ignore */ } draftRef.current = null; setDraftAt(''); }
   function back() { if (dirty && !window.confirm('You have changes that are not saved. Leave anyway?')) return; onBack(); }
 
   if (!data) return <PageSkeleton />;
@@ -188,10 +241,18 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
           <button onClick={() => setDevice('desktop')} className={`hidden rounded-lg p-2 sm:block ${device === 'desktop' ? 'bg-slate-200' : ''}`} aria-label="Computer view"><Monitor className="h-4 w-4" /></button>
           <button onClick={() => setInteract((v) => !v)} aria-pressed={interact} title="Try the store: buttons and the cart work, and clicking no longer selects sections" className={`flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold ${interact ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}><MousePointerClick className="h-4 w-4" /><span className="hidden sm:inline">{interact ? 'Interact: on' : 'Interact'}</span></button>
           <button onClick={() => setDevice('mobile')} className={`hidden rounded-lg p-2 sm:block ${device === 'mobile' ? 'bg-slate-200' : ''}`} aria-label="Phone view"><Smartphone className="h-4 w-4" /></button>
-          <button onClick={save} disabled={saving} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500">{saving ? 'Saving...' : dirty ? 'Save' : 'Saved'}</button>
+          <span className={`hidden text-xs md:inline ${failed ? 'text-red-600' : 'text-slate-500'}`} aria-live="polite">{saving ? 'Saving...' : failed ? 'Save failed' : dirty ? 'Unsaved changes (draft kept here)' : 'All changes saved'}</span>
+          <button onClick={save} disabled={saving} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500">{saving ? 'Saving...' : failed ? 'Try again' : dirty ? 'Save' : 'Saved'}</button>
         </div>
       </div>
-      {msg && <p className="bg-blue-50 px-4 py-2 text-sm text-blue-800">{msg}</p>}
+      {draftAt && (
+        <div className="flex flex-wrap items-center gap-2 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <span>We found changes from {draftAt.trim() ? new Date(draftAt).toLocaleString() : 'an earlier visit'} that were never saved.</span>
+          <button onClick={restoreDraft} className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white">Restore them</button>
+          <button onClick={discardDraft} className="rounded-lg border border-amber-400 px-3 py-1 text-xs font-semibold">Discard</button>
+        </div>
+      )}
+      {msg && <p className={`px-4 py-2 text-sm ${failed ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-800'}`}>{msg}</p>}
 
       <div className="flex border-b border-slate-200 sm:hidden">
         {(['edit', 'preview'] as const).map((v) => <button key={v} onClick={() => setView(v)} className={`flex-1 py-2.5 text-sm font-semibold ${view === v ? 'border-b-2 border-blue-600 text-blue-600' : 'text-slate-500'}`}>{v === 'edit' ? 'Edit' : 'Preview'}</button>)}
