@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CORNER_STYLES, SCHEME_LABELS, contrastRatio, readableOn, type FontRole, type HKey, type ThemeSettings } from '@/lib/store/theme';
+import SeoPreview from './SeoPreview';
+import { fillPattern } from '@/lib/store/seo';
 import { BoolF, ColorF, FontF, Field, RangeF, Seg, inp } from './fields';
 
 type Upd = (fn: (s: ThemeSettings) => void) => void;
@@ -25,7 +27,7 @@ const TRI: [string, string][] = [['tight', 'Tight'], ['normal', 'Normal'], ['loo
 const ROLES: [FontRole, string][] = [['body', 'Body'], ['subheading', 'Subheading'], ['heading', 'Heading'], ['accent', 'Accent']];
 const HS: HKey[] = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
-export default function SettingsPanel({ s, upd }: { s: ThemeSettings; upd: Upd }) {
+export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s: ThemeSettings; upd: Upd; storeName?: string }) {
   const [open, setOpen] = useState<string>('Colors');
   const g = (t: string, children: React.ReactNode) => <Group title={t} open={open === t} onToggle={() => setOpen(open === t ? '' : t)}>{children}</Group>;
   return (
@@ -129,6 +131,18 @@ export default function SettingsPanel({ s, upd }: { s: ThemeSettings; upd: Upd }
         <RangeF label="Products per row (computer)" min={2} max={6} value={s.cards.columns} onChange={(v) => upd((d) => { d.cards.columns = v; })} />
         <RangeF label="Products per row (phone)" min={1} max={3} value={s.cards.mobileColumns} onChange={(v) => upd((d) => { d.cards.mobileColumns = v; })} /></>)}
       {g('Prices', <BoolF label="Show currency code (NGN) with prices" value={s.prices.code} onChange={(v) => upd((d) => { d.prices.code = v; })} />)}
+      {g('Search engines (SEO)', <>
+        <p className="mb-3 text-xs text-slate-500">How your product and collection pages are titled on Google. Words in curly brackets are filled in for each page: {'{title}'}, {'{store}'}, and for products {'{price}'}, {'{type}'}, {'{vendor}'}. A product with its own search title or description (in the product editor) uses that instead. Your home page SEO is in Preferences, and each info page has its own in Pages.</p>
+        <p className="mb-1 text-xs font-bold uppercase text-slate-500">Product pages</p>
+        <Field label="Title pattern"><input className={inp} value={s.seo.productTitle} onChange={(e) => upd((d) => { d.seo.productTitle = e.target.value.slice(0, 120); })} /></Field>
+        <Field label="Description pattern (empty = the product description)"><input className={inp} value={s.seo.productDesc} onChange={(e) => upd((d) => { d.seo.productDesc = e.target.value.slice(0, 240); })} placeholder="Buy {title} for {price} from {store}." /></Field>
+        <SeoPreview title={fillPattern(s.seo.productTitle || '{title} - {store}', { title: 'Sample product', store: storeName, price: '₦15,000' })} description={s.seo.productDesc ? fillPattern(s.seo.productDesc, { title: 'Sample product', store: storeName, price: '₦15,000' }) : 'The product description is used here when the description pattern is empty.'} url="yourstore.com/b/shop/products/sample-product" />
+        <p className="mb-1 mt-4 text-xs font-bold uppercase text-slate-500">Collection pages</p>
+        <Field label="Title pattern"><input className={inp} value={s.seo.collectionTitle} onChange={(e) => upd((d) => { d.seo.collectionTitle = e.target.value.slice(0, 120); })} /></Field>
+        <Field label="Description pattern"><input className={inp} value={s.seo.collectionDesc} onChange={(e) => upd((d) => { d.seo.collectionDesc = e.target.value.slice(0, 240); })} /></Field>
+        <SeoPreview title={fillPattern(s.seo.collectionTitle || '{title} - {store}', { title: 'Sample collection', store: storeName })} description={fillPattern(s.seo.collectionDesc || 'Shop {title} at {store}.', { title: 'Sample collection', store: storeName })} url="yourstore.com/b/shop/collections/sample" />
+        <p className="text-xs text-slate-500">Also added automatically: price and availability data for Google product listings, a sharing picture and text for WhatsApp, and a sitemap at /b/your-store/sitemap.xml that you can submit in Google Search Console.</p>
+      </>)}
       {g('Custom CSS', <Field label="Advanced styling" hint="Only for people who know CSS. Write plain rules such as .xs-card { box-shadow: none }. Imports and scripts are removed for safety.">
         <textarea rows={8} className={`${inp} font-mono text-xs`} value={s.css} onChange={(e) => upd((d) => { d.css = e.target.value; })} placeholder=".xs-btn { letter-spacing: 1px; }" /></Field>)}
     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import SeoPreview from './SeoPreview';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bold, Eye, EyeOff, Italic, Link2, List, Plus, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -118,6 +119,7 @@ export default function PagesTab({ biz }: { biz: Biz }) {
           <TextF label="Publish on (optional)" value={edit.publish_at ? edit.publish_at.slice(0, 16).replace('T', ' ') : ''} placeholder="2026-12-01 08:00" hint="Leave empty to publish straight away when visible."
             onChange={(v) => { const d = v.trim() ? new Date(v.trim().replace(' ', 'T')) : null; setEdit({ ...edit, publish_at: d && !isNaN(d.getTime()) ? d.toISOString() : null }); }} />
           <TextF label="Page address" value={edit.handle} onChange={(v) => setEdit({ ...edit, handle: handleOf(v) })} hint={url} />
+          <SeoPreview title={edit.seo_title || edit.title} description={edit.seo_description || edit.body.replace(/[#*_\[\]()]/g, '').slice(0, 160)} url={`${typeof window !== 'undefined' ? window.location.host : ''}/b/${biz.slug}/pages/${edit.handle}`} />
           <TextF label="Search title (SEO)" value={edit.seo_title ?? ''} onChange={(v) => setEdit({ ...edit, seo_title: v.slice(0, 70) })} />
           <AreaF label="Search description (SEO)" rows={2} value={edit.seo_description ?? ''} onChange={(v) => setEdit({ ...edit, seo_description: v.slice(0, 320) })} />
         </div>

@@ -34,6 +34,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const [drag, setDrag] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [cols, setCols] = useState<{ id: string; title: string; handle?: string }[]>([]);
+  const [storeName, setStoreName] = useState('Your store');
   const [prods, setProds] = useState<{ id: string; title: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -52,6 +53,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
         supabase.auth.getUser(),
       ]);
       setUserId(u.user?.id ?? '');
+      { const { data: bz } = await supabase.from('businesses').select('name').eq('id', businessId).maybeSingle(); if (bz?.name) setStoreName(String(bz.name)); }
       const { data: cr } = await supabase.from('collections').select('*').eq('business_id', businessId).order('title');
       setCols(((cr ?? []) as { id: string; title: string; handle?: string | null }[]).filter((c) => c.title).map((c) => ({ id: c.id, title: c.title, handle: slugify(c.handle && c.handle.trim() ? c.handle : c.title) })));
       const { data: pr } = await supabase.from('products').select('id, name').eq('business_id', businessId).order('name').limit(500);
@@ -266,7 +268,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
             ))}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {tab === 'settings' && <SettingsPanel s={data.settings} upd={(fn) => change((d) => fn(d.settings))} />}
+            {tab === 'settings' && <SettingsPanel storeName={storeName} s={data.settings} upd={(fn) => change((d) => fn(d.settings))} />}
             {tab === 'versions' && (
               <div className="p-4">
                 <p className="mb-3 flex items-center gap-2 text-sm text-slate-600"><History className="h-4 w-4" />Each time you save, the earlier version is kept here (last 10).</p>

@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { loadStore } from '@/lib/store/load';
 import { cookieName, tokenOk } from '@/lib/store/access';
 import { collectionHref } from '@/lib/store/collections';
+import { collectionListing } from '@/lib/store/seo';
 import type { SiteProduct } from '@/components/SiteProducts';
 
 type P = { params: Promise<{ slug: string; handle: string }> };
@@ -24,10 +25,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const c = d && pick(d, handle);
   if (!d || !c) return {};
   return {
-    title: `${c.title} - ${d.b.name}`,
-    description: `Shop ${c.title} at ${d.b.name}.`,
+    title: collectionListing(c, d.b.name, d.theme.settings.seo).title,
+    description: collectionListing(c, d.b.name, d.theme.settings.seo).description,
     robots: d.prefs.noindex || d.prefs.private ? { index: false, follow: false } : undefined,
-    openGraph: { title: `${c.title} - ${d.b.name}`, images: c.image ? [c.image] : undefined },
+    openGraph: { title: collectionListing(c, d.b.name, d.theme.settings.seo).title, description: collectionListing(c, d.b.name, d.theme.settings.seo).description, images: c.image ? [c.image] : undefined },
   };
 }
 
