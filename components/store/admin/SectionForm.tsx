@@ -1,5 +1,6 @@
 'use client';
 
+import { collectionLines } from '@/lib/store/menu';
 import type { Section } from '@/lib/store/theme';
 import { MAX_BLOCKS, TRUST_ICONS } from '@/lib/store/theme';
 import type { ListKind } from './fields';
@@ -43,9 +44,23 @@ function SectionFields({ sec, set, owner, collections = [], productOpts = [] }: 
     case 'announcement': return <>{T('text', 'Message', 'Leave empty to hide the bar.')}{T('ends', 'Countdown ends on (optional)', 'Shows a live countdown next to the message, like 2026-11-27 23:59')}{LK('link', 'Link (optional)')}{C('bg', 'Background color')}{C('color', 'Text color')}</>;
     case 'header': return <>
       {T('logoText', 'Logo text', 'Leave empty to use your store name.')}{I('logoImage', 'Logo image (optional)')}
-      <ListF label="Menu links" noun="link" items={items(x.links)} onChange={(v) => set('links', v)} blank={{ label: '', href: '' }} fields={[{ key: 'label', label: 'Label' }, { key: 'href', label: 'Link' }]} max={8} />
-      <p className="-mt-1 mb-3 text-[11px] text-slate-500">{linkHint}</p>
-      {B('showMenu', 'Show menu button (opens a side menu with your links and pages)')}{B('showSearch', 'Show search')}{B('showCart', 'Show cart button')}{B('showAccount', 'Show Sign in / My account')}{B('sticky', 'Keep header at the top when scrolling')}{B('center', 'Center the logo')}{B('wide', 'Full-width header')}</>;
+      <ListF label="Menu" noun="menu item" titleKey="label" items={items(x.links)} onChange={(v) => set('links', v)} owner={owner} blank={{ label: '', href: '', type: 'link' }} max={10} fields={[
+        { key: 'label', label: 'Label' },
+        { key: 'type', label: 'Type', options: [['link', 'Simple link'], ['dropdown', 'Dropdown menu'], ['mega', 'Mega menu (columns + picture)']] },
+        { key: 'href', label: 'Link (for a dropdown or mega menu this becomes a "View all" link)' },
+        { key: 'sub', label: 'Sub-links, one per line: Name | link. Start a line with # to begin a new column.', area: true },
+        { key: 'promoImg', label: 'Mega menu picture (optional)', image: true },
+        { key: 'promoTitle', label: 'Mega menu picture text (optional)' },
+        { key: 'promoHref', label: 'Mega menu picture link (optional)' },
+      ]} />
+      <p className="-mt-1 mb-2 text-[11px] text-slate-500">{linkHint} In sub-links, write {'{store}/collections/handle'} for a collection page, for example: Dresses | {'{store}/collections/dresses'}</p>
+      {collections.some((c) => c.handle) && (
+        <button type="button" className="mb-3 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-50"
+          onClick={() => { if (items(x.links).length >= 10) return; set('links', [...items(x.links), { label: 'Shop', href: '{store}/collections/all', type: 'mega', sub: `# Collections\n${collectionLines(collections)}` }]); }}>
+          Add a "Shop" mega menu with all my collections
+        </button>
+      )}
+      {B('showMenu', 'Show menu button (opens a side menu with your links and pages)')}{B('showSearch', 'Show search')}{B('showCart', 'Show cart button')}{B('showAccount', 'Show Sign in / My account')}{B('sticky', 'Keep header at the top when scrolling')}{B('center', 'Center the logo')}{B('navBelow', 'With a centered logo, show the menu links under the logo on computers')}{B('wide', 'Full-width header')}</>;
     case 'hero': return <>
       {I('image', 'Banner image')}{T('eyebrow', 'Small text above heading (optional)')}{T('heading', 'Heading')}{T('sub', 'Subheading')}{T('button', 'Button label')}{LK('link', 'Button link', linkHint)}
       {T('ends', 'Sale countdown ends on (optional)', 'Shows a countdown on the banner, like 2026-11-27 23:59')}{T('endsLabel', 'Text above the countdown')}

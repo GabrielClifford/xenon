@@ -13,6 +13,8 @@ import type { PageId } from '@/lib/store/theme';
 import { allCollection, collectionHref, productHref, type StoreCollection } from '@/lib/store/collections';
 import { fontsHref, safeColor, safeHref, strokeWidth, themeCss, type Section, type ThemeData } from '@/lib/store/theme';
 import { parseVideo } from '@/lib/store/video';
+import HeaderNav from '@/components/store/HeaderNav';
+import { readMenu } from '@/lib/store/menu';
 import { Markdown, linkFor, type LinkCtx } from '@/lib/store/markdown';
 
 export type StoreInfo = { name: string; slug: string; phone?: string; about?: string; photoUrl?: string };
@@ -39,6 +41,7 @@ export default function Storefront({
   const [searchOpen, setSearchOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [subOpen, setSubOpen] = useState<number | null>(null);
   const allCol = allCollection(products);
   const colList = collections.filter((c) => c.ids.length > 0);
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -111,7 +114,8 @@ export default function Storefront({
         return <div style={{ background: bg, color: col }}>{s(x.link) ? <A href={x.link}>{inner}</A> : inner}</div>;
       }
       case 'header': {
-        const links = arr<{ label: string; href: string }>(x.links);
+        const menu = readMenu(x.links);
+        const links = menu;
         const logo = s(x.logoImage);
         const centered = x.center === true;
         const accountOn = x.showAccount !== false && !!shop?.accounts?.enabled && !!shop?.accounts?.showSignIn;
@@ -127,7 +131,7 @@ export default function Storefront({
           </button>
         );
         return (
-          <header className="z-40 border-b" style={{ background: 'var(--xs-bg)', borderColor: 'var(--xs-border)', position: x.sticky && !preview ? 'sticky' : 'static', top: 0 }}>
+          <header className="z-40 border-b" style={{ background: 'var(--xs-bg)', borderColor: 'var(--xs-border)', position: x.sticky && !preview ? 'sticky' : 'relative', top: 0 }}>
             {centered ? (
               <div className="xs-wrap grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4">
                 <div className="flex items-center gap-4">
@@ -144,9 +148,7 @@ export default function Storefront({
               <div className="xs-wrap flex items-center gap-4 py-3">
                 {x.showMenu === true && <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="p-1 sm:hidden"><Menu className="h-5 w-5" strokeWidth={sw} /></button>}
                 {logoEl}
-                <nav className="hidden flex-1 flex-wrap items-center gap-5 text-sm font-medium sm:flex">
-                  {links.map((l, i) => <A key={i} href={l.href}>{s(l.label)}</A>)}
-                </nav>
+                <HeaderNav items={menu} resolve={(h) => link(h)} img={(u) => safeHref(u, info.slug)} className="hidden flex-1 flex-wrap sm:flex" />
                 <div className="ml-auto flex items-center gap-3">
                   {x.showSearch !== false && (
                     <label className="relative hidden sm:block">
@@ -159,6 +161,9 @@ export default function Storefront({
                   {cartBtn}
                 </div>
               </div>
+            )}
+            {centered && x.navBelow === true && menu.length > 0 && (
+              <div className="xs-wrap hidden justify-center pb-3 md:flex"><HeaderNav items={menu} resolve={(h) => link(h)} img={(u) => safeHref(u, info.slug)} className="flex" /></div>
             )}
           </header>
         );
@@ -540,7 +545,7 @@ export default function Storefront({
   const tpl = (template ?? (mode === 'home' ? 'home' : 'page')) as PageId; // 'checkout' has no sections of its own, only the header and footer
   // header group + this page + footer group; the chat button follows the customer on every page
   const tplSecs = theme.sections.filter((sec) => sec.visible && (sec.page === 'header' || sec.page === 'footer' || sec.page === tpl || sec.type === 'floatchat'));
-  const headerLinks = arr<{ label: string; href: string }>(hdr?.s.links);
+  const headerLinks = readMenu(hdr?.s.links);
   const results = q.trim() ? products.filter((p) => `${p.name} ${p.category ?? ''} ${p.product_type ?? ''} ${p.vendor ?? ''} ${(p.tags ?? []).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12) : [];
   const closeSearch = () => { setSearchOpen(false); };
   return (
@@ -562,7 +567,25 @@ export default function Storefront({
               {shopOpen && <div className="py-2 pl-3 normal-case tracking-normal">{colList.map((c) => <Link key={c.id} href={hrefOf(c)} onClick={() => setMenuOpen(false)} className="xs-muted block py-3">{c.title}</Link>)}</div>}
             </>
           )}
-          {headerLinks.map((l, i) => { const k = link(l.href); return <a key={i} href={k.href} onClick={() => setMenuOpen(false)} className="block border-b py-4" style={{ borderColor: 'var(--xs-border)' }}>{s(l.label)}</a>; })}
+          {headerLinks.map((l, i) => {
+            if (l.groups.length === 0) { const k = link(l.href); return <a key={i} href={k.href} onClick={() => setMenuOpen(false)} className="block border-b py-4" style={{ borderColor: 'var(--xs-border)' }}>{l.label}</a>; }
+            return (
+              <div key={i}>
+                <button onClick={() => setSubOpen(subOpen === i ? null : i)} aria-expanded={subOpen === i} className="flex w-full items-center justify-between border-b py-4 uppercase tracking-[0.15em]" style={{ borderColor: 'var(--xs-border)' }}>{l.label}<ChevronDown className={`h-4 w-4 transition ${subOpen === i ? 'rotate-180' : ''}`} /></button>
+                {subOpen === i && (
+                  <div className="py-2 pl-3 normal-case tracking-normal">
+                    {l.href && <a href={link(l.href).href} onClick={() => setMenuOpen(false)} className="block py-3 font-semibold underline">View all {l.label}</a>}
+                    {l.groups.map((g, gi) => (
+                      <div key={gi}>
+                        {g.heading && <p className="xs-muted pt-3 text-[11px] font-bold uppercase tracking-widest">{g.heading}</p>}
+                        {g.links.map((k, ki) => <a key={ki} href={link(k.href).href} onClick={() => setMenuOpen(false)} className="xs-muted block py-3">{k.label}</a>)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {pages.length > 0 && (
             <>
               <button onClick={() => setSupportOpen((v) => !v)} aria-expanded={supportOpen} className="flex w-full items-center justify-between border-b py-4 uppercase tracking-[0.15em]" style={{ borderColor: 'var(--xs-border)' }}>Customer support<ChevronDown className={`h-4 w-4 transition ${supportOpen ? 'rotate-180' : ''}`} /></button>

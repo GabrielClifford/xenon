@@ -118,7 +118,7 @@ export const defaultSettings: ThemeSettings = {
 export const defaultSectionSettings: Record<SectionType, Record<string, unknown>> = {
   main: {},
   announcement: { text: 'Free delivery on orders over ₦50,000', link: '', bg: '', color: '', ends: '' },
-  header: { logoText: '', logoImage: '', links: [{ label: 'Shop', href: '#products' }], showSearch: true, showCart: true, showAccount: true, showMenu: false, sticky: true, center: false, wide: false },
+  header: { logoText: '', logoImage: '', links: [{ label: 'Shop', href: '#products' }], showSearch: true, showCart: true, showAccount: true, showMenu: false, sticky: true, center: false, wide: false, navBelow: false },
   hero: { image: '', heading: 'Browse our latest products', sub: 'Quality you can trust, delivered to your door.', button: 'Shop all', link: '{store}/collections/all', height: 'medium', overlay: 35, align: 'center', valign: 'center', eyebrow: '', outline: false, textColor: '#ffffff', bg: '', ends: '', endsLabel: 'Ends in' },
   products: { heading: 'Products', showTrack: true, layout: 'grid', portrait: false },
   multicolumn: { heading: '', perRow: '3', phone: 'row', phoneCols: '2', textOn: 'below', tight: false, shape: 'portrait', align: 'center', button: '', cols: [] },
@@ -283,6 +283,20 @@ function readSettings(raw: unknown): ThemeSettings {
 
 const GROUP_PAGES: PageId[] = ['header', 'home', 'collection', 'product', 'cart', 'page', 'footer'];
 
+// header menu items: a link, a dropdown or a mega menu with its sub-links as text
+function cleanLinks(v: unknown, fallback: unknown): Record<string, string>[] {
+  if (!Array.isArray(v)) return Array.isArray(fallback) ? (fallback as Record<string, string>[]) : [];
+  const str = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : '');
+  return v.slice(0, 10).filter((x) => x && typeof x === 'object').map((x) => {
+    const o = x as Record<string, unknown>;
+    const out: Record<string, string> = { label: str(o.label, 60), href: str(o.href, 300), type: oneOf(o.type, ['link', 'dropdown', 'mega'] as const, 'link') };
+    if (typeof o.sub === 'string' && o.sub) out.sub = o.sub.slice(0, 6000);
+    for (const k of ['promoImg', 'promoTitle', 'promoHref']) if (typeof o[k] === 'string' && o[k]) out[k] = str(o[k], 500);
+    if (o._hide === '1') out._hide = '1';
+    return out;
+  });
+}
+
 // mixed blocks inside a Custom blocks section: only known block types, text values only
 export const BLOCK_TYPES = ['heading', 'text', 'button', 'image', 'divider', 'spacer'] as const;
 export const MAX_BLOCKS = 20;
@@ -321,6 +335,7 @@ function readSections(raw: unknown): Section[] {
         const bv = base[k];
         const gv = given[k];
         if (type === 'custom' && k === 'blocks') s[k] = cleanBlocks(gv);
+        else if (type === 'header' && k === 'links') s[k] = cleanLinks(gv, bv);
         else if (Array.isArray(bv)) s[k] = Array.isArray(gv) ? gv.slice(0, 12) : bv;
         else if (typeof bv === 'boolean') s[k] = typeof gv === 'boolean' ? gv : bv;
         else if (typeof bv === 'number') s[k] = num(gv, 0, 100, bv);
