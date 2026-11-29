@@ -114,7 +114,7 @@ export default function StorePreview() {
   const colProducts = col ? products.filter((p) => col.ids.includes(p.id)) : sample;
   const others = [all, ...collections.filter((x) => x.ids.length > 0)].map((x) => ({ id: x.id, title: x.title, href: collectionHref(info.slug, x) }));
   const prod = products.find((p) => (p.handle || p.id) === route.handle) ?? products[0];
-  const main = tpl === 'collection' ? <CollectionView key={col?.id ?? 'sample'} title={col?.title ?? 'Collection name'} products={colProducts} slug={info.slug} others={col ? others : []} current={col?.id ?? ''} />
+  const main = tpl === 'collection' ? <CollectionView key={col?.id ?? 'sample'} title={col?.title ?? 'Collection name'} products={colProducts} slug={info.slug} others={col ? others : []} current={col?.id ?? ''} image={col?.image || undefined} sync={false} settings={theme.sections.find((s) => s.type === 'main' && s.page === 'collection')?.s} />
     : tpl === 'product' && prod ? <ProductDetail key={prod.id} p={prod} slug={info.slug} canOrder collections={[]} related={products.filter((p) => p.id !== prod.id).slice(0, 4)} />
     : tpl === 'cart' && shop ? <CartView products={cartPoolOf(products)} slug={info.slug} businessId={shop.businessId} canOrder={false} minOrder={0} sample />
     : tpl === 'page' ? <article className="prose max-w-none"><h1 className="xs-h2">Page title</h1><p className="mt-4">This is where the text of your pages (About us, Delivery, Contact...) appears.</p></article>

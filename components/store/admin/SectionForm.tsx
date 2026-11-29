@@ -134,7 +134,23 @@ function SectionFields({ sec, set, owner, collections = [], productOpts = [] }: 
       {B('showWhatsapp', 'Show WhatsApp button')}{T('whatsapp', 'WhatsApp number', 'Leave empty to use your business phone.')}{T('message', 'Message customers start with')}
       <p className="mb-2 mt-4 text-xs font-bold uppercase text-slate-500">Live chat (optional, free with Tawk.to)</p>
       {T('tawkProperty', 'Tawk property ID', 'From your Tawk chat link: tawk.to/chat/PROPERTY_ID/WIDGET_ID')}{T('tawkWidget', 'Tawk widget ID')}</>;
-    case 'main': return <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">This part fills itself in with your {sec.page === 'collection' ? 'collection products, search and sorting' : sec.page === 'product' ? 'product photo, price and Add to cart' : sec.page === 'cart' ? 'items in the cart, quantities and the Checkout button' : 'page text'}. You can drag it up or down to put other sections above or below it.</p>;
+    case 'main': if (sec.page === 'collection') return <>
+      <p className="mb-3 text-xs text-slate-500">This is the page behind every collection link. It fills itself in with the collection's products. Choose what shoppers can do on it.</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Layout</p>
+      <Seg label="Products per row on computers" value={(sv(x.perRow) || '4') as '4'} onChange={(v) => set('perRow', v)} options={[['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']]} />
+      <Seg label="Products per row on phones" value={(sv(x.perRowPhone) || '2') as '2'} onChange={(v) => set('perRowPhone', v)} options={[['1', '1'], ['2', '2']]} />
+      {B('banner', "Show the collection's picture as a banner")}{B('count', 'Show how many products')}
+      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500">Search and sorting</p>
+      {B('search', 'Search box')}{B('sort', 'Sort menu')}
+      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500">Filters</p>
+      <Seg label="Where filters go on computers" value={(sv(x.layout) || 'top') as 'top'} onChange={(v) => set('layout', v)} options={[['top', 'Open from a button'], ['sidebar', 'Side column']]} />
+      {B('fAvail', 'In stock only')}{B('fSale', 'On sale')}{B('fPrice', 'Price range')}{B('fOptions', 'Product options (size, colour...)')}{B('fType', 'Product type')}{B('fVendor', 'Brand')}
+      <p className="-mt-1 mb-2 text-[11px] text-slate-500">Options, type and brand only appear when the products in the collection have them. Filters are kept in the page address, so a filtered page can be shared.</p>
+      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500">Paging</p>
+      <Seg label="Products per page" value={(sv(x.pageSize) || '24') as '24'} onChange={(v) => set('pageSize', v)} options={[['12', '12'], ['24', '24'], ['36', '36'], ['48', '48']]} />
+      <Seg label="Show more products with" value={(sv(x.paging) || 'more') as 'more'} onChange={(v) => set('paging', v)} options={[['more', 'Load more button'], ['pages', 'Page numbers']]} />
+    </>;
+    return <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">This part fills itself in with your {sec.page === 'product' ? 'product photo, price and Add to cart' : sec.page === 'cart' ? 'items in the cart, quantities and the Checkout button' : 'page text'}. You can drag it up or down to put other sections above or below it.</p>;
     case 'ticker': return <>
       <p className="mb-3 text-xs text-slate-500">A thin strip under the header. Messages rotate by themselves and customers can use the arrows.</p>
       <ListF label="Messages" noun="message" items={items(x.items)} onChange={(v) => set('items', v)} blank={{ text: '', link: '' }} fields={[{ key: 'text', label: 'Message' }, { key: 'link', label: 'Link (optional)' }]} max={8} />

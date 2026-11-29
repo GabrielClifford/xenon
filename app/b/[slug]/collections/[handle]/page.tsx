@@ -48,7 +48,7 @@ async function View({ params }: P) {
   return (
     <>
       <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} template="collection">
-        <CollectionView title={c.title} products={products} slug={slug} others={others} current={c.id} />
+        <CollectionView title={c.title} products={products} slug={slug} others={others} current={c.id} image={c.image || undefined} settings={d.theme.sections.find((s) => s.type === 'main' && s.page === 'collection')?.s} />
       </Storefront>
       <ConsentGate businessId={d.b.id} privacy={d.privacy} privacyHref={d.privacyHref} />
     </>
