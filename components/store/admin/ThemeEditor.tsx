@@ -7,12 +7,13 @@ import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
 import { ADDABLE, GROUP_ADDABLE, PAGE_ORDER, SINGLE, TEMPLATE_PAGES, newId, newSection, readTheme, sectionLabel, type PageId, type Section, type SectionType, type ThemeData, type ThemeSettings } from '@/lib/store/theme';
 import AddSection from './AddSection';
+import { cleanLabel, summarize, trimHistory } from '@/lib/store/versions';
 import { canSave, cleanName, instantiate, readLibrary, toLibraryRow, type LibraryItem } from '@/lib/store/library';
 import SectionForm from './SectionForm';
 import SettingsPanel from './SettingsPanel';
 import { inp } from './fields';
 
-type Snap = { at: string; settings: ThemeSettings; sections: Section[] };
+type Snap = { at: string; settings: ThemeSettings; sections: Section[]; note?: string; label?: string; pinned?: boolean };
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
 export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: string; businessId: string; onBack: () => void }) {
@@ -21,6 +22,8 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const [data, setData] = useState<ThemeData | null>(null);
   const [saved, setSaved] = useState('');
   const [history, setHistory] = useState<Snap[]>([]);
+  const [viewing, setViewing] = useState<Snap | null>(null); // an older version shown in the preview, not yet restored
+  const [verName, setVerName] = useState('');
   const [userId, setUserId] = useState('');
   const [past, setPast] = useState<ThemeData[]>([]);
   const [future, setFuture] = useState<ThemeData[]>([]);
@@ -84,7 +87,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
 
   const post = useCallback((t: ThemeData) => { frame.current?.contentWindow?.postMessage({ xenon: 'theme', theme: t, template: tpl }, window.location.origin); }, [tpl]);
   useEffect(() => { frame.current?.contentWindow?.postMessage({ xenon: 'mode', interact }, window.location.origin); }, [interact]);
-  useEffect(() => { if (data && ready.current) post(data); }, [data, post]);
+  useEffect(() => { if (data && ready.current) post(viewing ? readTheme({ settings: viewing.settings, sections: viewing.sections }) : data); }, [data, post, viewing]);
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
@@ -116,6 +119,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
 
   // every change goes through here so undo/redo works (quick typing is grouped into one step)
   function change(fn: (d: ThemeData) => void) {
+    setViewing(null); // editing leaves any version preview
     setData((cur) => {
       if (!cur) return cur;
       const next = clone(cur); fn(next);
@@ -133,7 +137,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     if (!data || saving) return;
     setSaving(true); setMsg(''); setFailed(false);
     const prev = JSON.parse(saved) as ThemeData;
-    const hist = [{ at: new Date().toISOString(), settings: prev.settings, sections: prev.sections }, ...history].slice(0, 10);
+    const hist = trimHistory([{ at: new Date().toISOString(), settings: prev.settings, sections: prev.sections, note: summarize(prev, data, (x) => sectionLabel(x as Section)) } as Snap, ...history]) as Snap[];
     const { error } = await supabase.from('store_themes').update({ name: name.trim() || 'Theme', settings: data.settings, sections: data.sections, history: hist }).eq('id', themeId);
     setSaving(false);
     if (error) { setFailed(true); return setMsg(`Could not save: ${error.message}. Your changes are still here, and a copy is kept on this device. Try again.`); }
@@ -141,6 +145,23 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     setDraftAt(''); draftRef.current = null; setSavedName(name);
     setSaved(JSON.stringify(data)); setHistory(hist); setMsg('Saved. If this is your current theme, customers see it now.');
   }
+  // version history helpers (history lives in the theme row, so only the list is written)
+  async function persistHistory(next: Snap[], ok?: string) {
+    const trimmed = trimHistory(next) as Snap[];
+    const { error } = await supabase.from('store_themes').update({ history: trimmed }).eq('id', themeId);
+    if (error) { setMsg(`Could not update the history: ${error.message}`); return false; }
+    setHistory(trimmed); if (ok) setMsg(ok); return true;
+  }
+  const nameVersion = async () => {
+    if (!data) return;
+    const label = cleanLabel(verName) || `Version of ${new Date().toLocaleDateString('en-NG', { dateStyle: 'medium' })}`;
+    if (await persistHistory([{ at: new Date().toISOString(), settings: clone(data.settings), sections: clone(data.sections), label, pinned: true }, ...history], `Kept as "${label}". It stays in your history until you delete it.`)) setVerName('');
+  };
+  const restoreVersion = (h: Snap) => {
+    if (dirty && !window.confirm('Restore this version? Your current unsaved changes will be replaced (you can still press Undo).')) return;
+    change((d) => { const t = readTheme({ settings: h.settings, sections: h.sections }); d.settings = t.settings; d.sections = t.sections; });
+    setMsg('Version restored in the editor. Press Save to publish it.');
+  };
   const acts = useRef({ undo, redo, save });
   acts.current = { undo, redo, save };
   // Ctrl/Cmd + Z undo, Ctrl/Cmd + Y or Shift+Z redo, Ctrl/Cmd + S save (typing boxes keep their own undo)
@@ -293,6 +314,13 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
           <button onClick={discardDraft} className="rounded-lg border border-amber-400 px-3 py-1 text-xs font-semibold">Discard</button>
         </div>
       )}
+      {viewing && (
+        <div className="flex flex-wrap items-center gap-2 bg-violet-50 px-4 py-2 text-sm text-violet-900">
+          <span>Previewing {viewing.label || new Date(viewing.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}. Nothing has changed yet.</span>
+          <button onClick={() => restoreVersion(viewing)} className="rounded-lg bg-violet-700 px-3 py-1 text-xs font-semibold text-white">Restore this version</button>
+          <button onClick={() => setViewing(null)} className="rounded-lg border border-violet-400 px-3 py-1 text-xs font-semibold">Back to my editing</button>
+        </div>
+      )}
       {msg && <p className={`px-4 py-2 text-sm ${failed ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-800'}`}>{msg}</p>}
 
       <div className="flex border-b border-slate-200 sm:hidden">
@@ -310,12 +338,31 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
             {tab === 'settings' && <SettingsPanel storeName={storeName} s={data.settings} upd={(fn) => change((d) => fn(d.settings))} />}
             {tab === 'versions' && (
               <div className="p-4">
-                <p className="mb-3 flex items-center gap-2 text-sm text-slate-600"><History className="h-4 w-4" />Each time you save, the earlier version is kept here (last 10).</p>
-                {history.length === 0 && <p className="text-sm text-slate-500">No earlier versions yet.</p>}
-                {history.map((h, i) => (
-                  <div key={i} className="mb-2 flex items-center justify-between rounded-lg border border-slate-200 p-3 text-sm">
-                    <span>{new Date(h.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</span>
-                    <button className="font-semibold text-blue-600" onClick={() => { if (window.confirm('Restore this version? Your current unsaved changes will be replaced.')) change((d) => { const t = readTheme({ settings: h.settings, sections: h.sections }); d.settings = t.settings; d.sections = t.sections; }); }}>Restore</button>
+                <p className="mb-3 flex items-center gap-2 text-sm text-slate-600"><History className="h-4 w-4" />Every save keeps the earlier version (the latest {20}). Named versions are kept until you delete them.</p>
+                <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Keep this version</p>
+                  <p className="mb-2 mt-1 text-xs text-slate-500">Name what you see in the editor right now, for example before a big sale, so you can always come back to it.</p>
+                  <div className="flex gap-2">
+                    <input value={verName} onChange={(e) => setVerName(e.target.value.slice(0, 60))} placeholder="Before Black Friday" aria-label="Name for this version" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <button onClick={nameVersion} className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white">Keep</button>
+                  </div>
+                </div>
+                {history.length === 0 && <p className="text-sm text-slate-500">No earlier versions yet. They appear here each time you save.</p>}
+                {history.map((h) => (
+                  <div key={h.at} className={`mb-2 rounded-lg border p-3 text-sm ${viewing?.at === h.at ? 'border-violet-500 bg-violet-50' : 'border-slate-200'}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">{h.label || new Date(h.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}{h.pinned && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">Kept</span>}</p>
+                        {h.label && <p className="text-xs text-slate-500">{new Date(h.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+                        {h.note && <p className="mt-1 text-xs text-slate-500">After this: {h.note}</p>}
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold">
+                      <button className="text-violet-700" onClick={() => setViewing(viewing?.at === h.at ? null : h)}>{viewing?.at === h.at ? 'Stop previewing' : 'Preview'}</button>
+                      <button className="text-blue-600" onClick={() => restoreVersion(h)}>Restore</button>
+                      <button className="text-slate-600" onClick={() => persistHistory(history.map((x) => (x.at === h.at ? { ...x, pinned: !x.pinned } : x)))}>{h.pinned ? 'Unkeep' : 'Keep'}</button>
+                      <button className="text-red-600" onClick={() => { if (window.confirm('Delete this version for good?')) { if (viewing?.at === h.at) setViewing(null); void persistHistory(history.filter((x) => x.at !== h.at)); } }}>Delete</button>
+                    </div>
                   </div>
                 ))}
               </div>
