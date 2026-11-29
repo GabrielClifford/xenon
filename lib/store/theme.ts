@@ -363,6 +363,7 @@ function readSections(raw: unknown): Section[] {
       for (const k of ['_mpt', '_mpb']) s[k] = given[k] === '' || given[k] == null ? '' : String(Math.round(num(given[k], 0, 200, 0)));
       s._mfs = oneOf(given._mfs, ['', 'small', 'large'] as const, '');
       s._malign = oneOf(given._malign, ['', 'left', 'center', 'right'] as const, '');
+      for (const k of ['_from', '_until']) s[k] = typeof given[k] === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(given[k] as string) && !Number.isNaN(Date.parse(`${given[k]}:00+01:00`)) ? given[k] : ''; // section schedule, see schedule.ts
       list.push({ id, type, page, visible: type === 'main' ? true : x.visible !== false, s });
     }
   }

@@ -3,6 +3,7 @@
 import { collectionLines } from '@/lib/store/menu';
 import type { Section } from '@/lib/store/theme';
 import { MAX_BLOCKS, TRUST_ICONS } from '@/lib/store/theme';
+import { scheduleProblem } from '@/lib/store/schedule';
 import type { ListKind } from './fields';
 import { AreaF, BoolF, ColorF, ImageF, ListF, RangeF, SelectF, Seg, TextF } from './fields';
 
@@ -203,7 +204,7 @@ export default function SectionForm(props: { sec: Section; set: (key: string, va
   const x = sec.s;
   const styleable = sec.type !== 'header' && sec.type !== 'floatchat';
   const n = (k: string) => (sv(x[k]) === '' ? 0 : Number(x[k]));
-  const touched = ['_pt', '_pb', '_bg', '_color', '_width', '_scheme', '_mpt', '_mpb', '_mfs', '_malign'].some((k) => sv(x[k]) !== '') || x._hm === true || x._hd === true;
+  const touched = ['_pt', '_pb', '_bg', '_color', '_width', '_scheme', '_mpt', '_mpb', '_mfs', '_malign', '_from', '_until'].some((k) => sv(x[k]) !== '') || x._hm === true || x._hd === true;
   return (
     <>
       <SectionFields {...props} />
@@ -217,6 +218,16 @@ export default function SectionForm(props: { sec: Section; set: (key: string, va
             <SelectF label="Color scheme" value={sv(x._scheme)} onChange={(v) => set('_scheme', v)} options={[['', 'Theme colors'], ['1', 'Scheme 1'], ['2', 'Scheme 2'], ['3', 'Scheme 3']]} />
             <ColorF label="Section background" value={sv(x._bg)} allowEmpty onChange={(v) => set('_bg', v)} />
             <ColorF label="Section text color" value={sv(x._color)} allowEmpty onChange={(v) => set('_color', v)} />
+            <p className="pt-2 text-xs font-bold uppercase tracking-wide text-slate-500">Schedule</p>
+            <p className="-mt-2 text-xs text-slate-500">Show this section only between these times (Nigeria time). Leave both empty to always show it. The editor always shows it so you can keep working on it.</p>
+            {(['_from', '_until'] as const).map((k) => (
+              <label key={k} className="block text-sm">
+                <span className="mb-1 block font-medium text-slate-700">{k === '_from' ? 'Show from' : 'Hide after'}</span>
+                <input type="datetime-local" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={sv(x[k])} onChange={(e) => set(k, e.target.value)} />
+              </label>
+            ))}
+            {scheduleProblem(x) && <p className="text-xs text-red-600">{scheduleProblem(x)}</p>}
+            {(sv(x._from) || sv(x._until)) && <button type="button" className="text-xs font-semibold text-blue-600 hover:underline" onClick={() => { set('_from', ''); set('_until', ''); }}>Clear schedule</button>}
             <p className="pt-2 text-xs font-bold uppercase tracking-wide text-slate-500">Phone only</p>
             <p className="-mt-2 text-xs text-slate-500">These apply to screens narrower than 768px and leave the computer view as it is. Check them with the phone view button at the top.</p>
             <RangeF label="Space above on phones" value={sv(x._mpt) === '' ? (sv(x._pt) === '' ? 0 : Number(x._pt)) : Number(x._mpt)} onChange={(v) => set('_mpt', String(v))} min={0} max={160} unit="px" />

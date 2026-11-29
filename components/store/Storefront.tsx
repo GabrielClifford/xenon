@@ -15,6 +15,7 @@ import { fontsHref, safeColor, safeHref, strokeWidth, themeCss, type Section, ty
 import { parseVideo } from '@/lib/store/video';
 import HeaderNav from '@/components/store/HeaderNav';
 import { readMenu } from '@/lib/store/menu';
+import { isShown } from '@/lib/store/schedule';
 import { Markdown, linkFor, type LinkCtx } from '@/lib/store/markdown';
 
 export type StoreInfo = { name: string; slug: string; phone?: string; about?: string; photoUrl?: string };
@@ -39,6 +40,9 @@ export default function Storefront({
   const [q, setQ] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // scheduled sections are decided in the browser, so a cached page never shows an expired promotion
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
   const [supportOpen, setSupportOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [subOpen, setSubOpen] = useState<number | null>(null);
@@ -544,7 +548,7 @@ export default function Storefront({
   const cartHref = !editor && theme.settings.cart.type === 'page' ? `/b/${info.slug}/cart` : undefined;
   const tpl = (template ?? (mode === 'home' ? 'home' : 'page')) as PageId; // 'checkout' has no sections of its own, only the header and footer
   // header group + this page + footer group; the chat button follows the customer on every page
-  const tplSecs = theme.sections.filter((sec) => sec.visible && (sec.page === 'header' || sec.page === 'footer' || sec.page === tpl || sec.type === 'floatchat'));
+  const tplSecs = theme.sections.filter((sec) => sec.visible && (preview || editor || isShown(sec.s, now)) && (sec.page === 'header' || sec.page === 'footer' || sec.page === tpl || sec.type === 'floatchat'));
   const headerLinks = readMenu(hdr?.s.links);
   const results = q.trim() ? products.filter((p) => `${p.name} ${p.category ?? ''} ${p.product_type ?? ''} ${p.vendor ?? ''} ${(p.tags ?? []).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12) : [];
   const closeSearch = () => { setSearchOpen(false); };

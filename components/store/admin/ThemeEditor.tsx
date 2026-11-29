@@ -9,6 +9,7 @@ import { ADDABLE, GROUP_ADDABLE, PAGE_ORDER, SINGLE, TEMPLATE_PAGES, newId, newS
 import AddSection from './AddSection';
 import { cleanLabel, summarize, trimHistory } from '@/lib/store/versions';
 import { MAX_PROMPT } from '@/lib/store/ai';
+import { scheduleNote } from '@/lib/store/schedule';
 import { canSave, cleanName, instantiate, readLibrary, toLibraryRow, type LibraryItem } from '@/lib/store/library';
 import SectionForm from './SectionForm';
 import SettingsPanel from './SettingsPanel';
@@ -295,6 +296,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
         <GripVertical className="hidden h-4 w-4 shrink-0 cursor-grab text-slate-300 sm:block" aria-hidden />
         <button className="flex-1 truncate px-1 py-1.5 text-left text-sm font-medium text-slate-800" onClick={() => pick(s.id)}>
           <span className={s.visible ? '' : 'text-slate-400 line-through'}>{sectionLabel(s)}</span>
+          {scheduleNote(s.s, Date.now()) && <span className="block text-[11px] font-normal text-violet-600">{scheduleNote(s.s, Date.now())}</span>}
         </button>
         <button onClick={() => move(s.id, -1)} className="p-1.5 text-slate-500" aria-label="Move up"><ArrowUp className="h-4 w-4" /></button>
         <button onClick={() => move(s.id, 1)} className="p-1.5 text-slate-500" aria-label="Move down"><ArrowDown className="h-4 w-4" /></button>
