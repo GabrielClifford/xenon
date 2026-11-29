@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { AI_TOOL, DEFAULT_MODEL, DAILY_LIMIT, aiSystemPrompt, cleanPrompt, friendlyAiError, readAiResponse } from '@/lib/store/ai';
+import { AI_TOOL, DEFAULT_MODEL, DAILY_LIMIT, FREE_LIMIT, aiSystemPrompt, cleanPrompt, friendlyAiError, readAiResponse } from '@/lib/store/ai';
 import { instantiate } from '@/lib/store/library';
 import type { PageId } from '@/lib/store/theme';
 
@@ -19,16 +19,16 @@ export async function POST(req: Request) {
   if (prompt.length < 8) return json({ error: 'Describe the section in a few more words.' }, 400);
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-  const { data: taken, error: takeErr } = await supabase.rpc('xenon_ai_take', { p_business: businessId, p_limit: DAILY_LIMIT });
+  const { data: taken, error: takeErr } = await supabase.rpc('xenon_ai_take', { p_business: businessId, p_own_limit: DAILY_LIMIT, p_free_limit: FREE_LIMIT });
   if (takeErr) {
-    if (/no_key/.test(takeErr.message)) return json({ code: 'no_key', error: 'Add your Anthropic API key first (Preferences, AI assistant).' }, 400);
     if (/not_owner|jwt|permission/i.test(takeErr.message)) return json({ error: 'You can only use this on your own store.' }, 403);
     if (/function .*xenon_ai_take|does not exist/i.test(takeErr.message)) return json({ error: 'The AI assistant needs a one-time database update (run store_ai.sql).' }, 500);
     return json({ error: 'Could not start the request.' }, 500);
   }
-  if (taken?.limited) return json({ error: `You have reached today's limit of ${DAILY_LIMIT} AI sections. It resets at midnight.` }, 429);
-  const key = typeof taken?.key === 'string' ? taken.key : '';
-  if (!key) return json({ code: 'no_key', error: 'Add your Anthropic API key first (Preferences, AI assistant).' }, 400);
+  if (taken?.limited) return json({ error: `You have reached today's limit of ${taken.limit ?? FREE_LIMIT} AI sections. It resets at midnight. Adding your own Anthropic key (Preferences, AI assistant) raises it to ${DAILY_LIMIT}.` }, 429);
+  // the store's own key if it saved one, otherwise Xenon's (set ANTHROPIC_API_KEY in Vercel)
+  const key = (typeof taken?.key === 'string' && taken.key) || process.env.ANTHROPIC_API_KEY || '';
+  if (!key) return json({ code: 'no_key', error: 'The AI assistant is switched off. Add your own Anthropic key in Preferences, AI assistant.' }, 400);
 
   const storeName = typeof body.storeName === 'string' ? body.storeName.slice(0, 80) : 'this store';
   let res: Response;

@@ -55,7 +55,7 @@ export default function PreferencesTab({ biz, onSaved }: { biz: Biz; onSaved: ()
   async function removeAiKey() {
     const { error } = await supabase.rpc('xenon_ai_remove_key', { p_business: biz.id });
     if (error) { setAiMsg('Could not remove the key.'); return; }
-    setAiHint(null); setAiMsg('Key removed. The AI assistant is off.');
+    setAiHint(null); setAiMsg('Key removed. You are back on the free daily limit.');
   }
 
   const card = 'rounded-2xl border border-slate-200 bg-white p-4';
@@ -91,11 +91,11 @@ export default function PreferencesTab({ biz, onSaved }: { biz: Biz; onSaved: ()
 
       <section className={card}>
         <h2 className="font-semibold text-slate-900">AI assistant</h2>
-        <p className="mb-3 text-sm text-slate-500">Describe a section in the theme editor and AI writes it for you. It uses your own Anthropic account, so you pay Anthropic directly, about ₦1 to ₦2 per section. Xenon charges nothing. Limit: 30 sections a day.</p>
+        <p className="mb-3 text-sm text-slate-500">Describe a section in the theme editor and AI writes it for you. It works without any setup, up to 10 sections a day, free. Want more? Add your own Anthropic key for up to 30 a day, billed by Anthropic to you.</p>
         {aiHint ? (
-          <p className="mb-2 text-sm text-slate-700">Key saved, ending in <span className="font-mono">{aiHint}</span>. <button type="button" onClick={removeAiKey} className="font-semibold text-red-600">Remove key</button></p>
+          <p className="mb-2 text-sm text-slate-700">Your own key is saved, ending in <span className="font-mono">{aiHint}</span>. <button type="button" onClick={removeAiKey} className="font-semibold text-red-600">Remove key</button></p>
         ) : (
-          <p className="mb-2 text-xs text-slate-500">Create a key at console.anthropic.com (API keys). You need to add a little credit there, paid by card in US dollars.</p>
+          <p className="mb-2 text-xs text-slate-500">Optional. Create a key at console.anthropic.com (API keys) and add a little credit there, paid by card in US dollars.</p>
         )}
         <div className="flex gap-2">
           <input type="password" autoComplete="off" className={inp} value={aiKey} onChange={(e) => setAiKey(e.target.value)} placeholder={aiHint ? 'Paste a new key to replace it' : 'sk-ant-...'} aria-label="Anthropic API key" />

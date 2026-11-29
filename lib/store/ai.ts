@@ -5,7 +5,8 @@ import { defaultSectionSettings, type SectionType } from '@/lib/store/theme';
 export const AI_TYPES: SectionType[] = ['hero', 'richtext', 'imagetext', 'countdown', 'multicolumn', 'trust', 'faq', 'newsletter', 'infotiles', 'marquee'];
 export const MAX_PROMPT = 600;
 export const DEFAULT_MODEL = 'claude-haiku-5-5';
-export const DAILY_LIMIT = 30; // a safety net for the merchant's own bill, not a Xenon charge
+export const DAILY_LIMIT = 30; // stores using their own Anthropic key
+export const FREE_LIMIT = 10; // stores using Xenon's key (Xenon pays, about ₦1 per section)
 
 export function cleanPrompt(v: unknown): string {
   return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAX_PROMPT) : '';
