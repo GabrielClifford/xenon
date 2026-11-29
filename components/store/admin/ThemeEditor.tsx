@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
 import { ADDABLE, GROUP_ADDABLE, PAGE_ORDER, SINGLE, TEMPLATE_PAGES, newId, newSection, readTheme, sectionLabel, type PageId, type Section, type SectionType, type ThemeData, type ThemeSettings } from '@/lib/store/theme';
 import AddSection from './AddSection';
+import { canSave, cleanName, instantiate, readLibrary, toLibraryRow, type LibraryItem } from '@/lib/store/library';
 import SectionForm from './SectionForm';
 import SettingsPanel from './SettingsPanel';
 import { inp } from './fields';
@@ -35,6 +36,10 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const [msg, setMsg] = useState('');
   const [cols, setCols] = useState<{ id: string; title: string; handle?: string }[]>([]);
   const [storeName, setStoreName] = useState('Your store');
+  const [lib, setLib] = useState<LibraryItem[]>([]);
+  const [libErr, setLibErr] = useState(''); // set when the saved-sections table is missing
+  const [libName, setLibName] = useState('');
+  const [libBusy, setLibBusy] = useState(false);
   const [prods, setProds] = useState<{ id: string; title: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -201,6 +206,40 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     setSel(s.id);
     setTimeout(() => frame.current?.contentWindow?.postMessage({ xenon: 'focus', focus: s.id }, window.location.origin), 300);
   };
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const { data, error } = await supabase.from('store_saved_sections').select('id, name, type, settings').eq('business_id', businessId).order('created_at', { ascending: false });
+      if (!live) return;
+      if (error) setLibErr('Saved sections need a one-time database update (run store_saved_sections.sql in the Supabase SQL Editor).'); else { setLibErr(''); setLib(readLibrary(data ?? [])); }
+    })();
+    return () => { live = false; };
+  }, [supabase, businessId]);
+  const saveToLib = async (sec: Section) => {
+    if (libBusy) return; setLibBusy(true);
+    const { data, error } = await supabase.from('store_saved_sections').insert(toLibraryRow(sec, cleanName(libName, sectionLabel(sec)), businessId)).select('id, name, type, settings').single();
+    setLibBusy(false);
+    if (error || !data) { setMsg(error ? `Could not save to your library: ${error.message}` : 'Could not save to your library.'); return; }
+    setLib((l) => [...readLibrary([data]), ...l]); setLibName(''); setMsg('Saved to your library. Find it under Add section, My saved sections.');
+  };
+  const deleteFromLib = async (id: string) => {
+    const it = lib.find((x) => x.id === id); if (!it) return;
+    if (!window.confirm(`Delete "${it.name}" from your library? Sections already on your pages stay as they are.`)) return;
+    const { error } = await supabase.from('store_saved_sections').delete().eq('id', id);
+    if (error) { setMsg(`Could not delete: ${error.message}`); return; }
+    setLib((l) => l.filter((x) => x.id !== id));
+  };
+  const addFromLib = (id: string, pg: PageId) => {
+    const it = lib.find((x) => x.id === id); if (!it) return;
+    const s = instantiate(it, pg); if (!s) { setMsg('That saved section could not be added.'); return; }
+    change((d) => {
+      const g = inGroup(d, pg);
+      const at = pg === 'footer' ? g.findIndex((x) => x.type === 'footer') : g.length;
+      g.splice(at < 0 ? g.length : at, 0, s); rebuild(d, pg, g);
+    });
+    setSel(s.id);
+    setTimeout(() => frame.current?.contentWindow?.postMessage({ xenon: 'focus', focus: s.id }, window.location.origin), 300);
+  };
   const addableFor = (pg: PageId): SectionType[] => (pg === 'header' ? GROUP_ADDABLE.header : pg === 'footer' ? GROUP_ADDABLE.footer : ADDABLE).filter((t) => !SINGLE.includes(t) || !secs.some((s) => s.type === t));
   const pick = (id: string) => { setSel(id); frame.current?.contentWindow?.postMessage({ xenon: 'focus', focus: id }, window.location.origin); };
 
@@ -227,7 +266,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
       <p className="pt-3 text-xs font-bold uppercase tracking-wide text-slate-500">{title}</p>
       {hint && <p className="text-[11px] text-slate-400">{hint}</p>}
       {secs.filter((s) => s.page === pg).map(row)}
-      <AddSection key={`${pg}-add`} types={addableFor(pg)} onPick={(t) => add(t, pg)} />
+      <AddSection key={`${pg}-add`} types={addableFor(pg)} onPick={(t) => add(t, pg)} saved={lib} onPickSaved={(id) => addFromLib(id, pg)} onDeleteSaved={deleteFromLib} />
     </div>
   );
   const changeTpl = (v: PageId) => { setTpl(v); setSel(null); };
@@ -297,6 +336,18 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
                 <button onClick={() => setSel(null)} className="mb-3 flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeft className="h-4 w-4" />All sections</button>
                 <p className="mb-3 text-base font-bold text-slate-900">{sectionLabel(current)}</p>
                 <SectionForm sec={current} collections={cols} productOpts={prods} owner={{ userId, businessId }} set={(k, v) => change((d) => { const s = d.sections.find((x) => x.id === current.id); if (s) s.s[k] = v; })} />
+                {canSave(current.type) && (
+                  <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">My sections</p>
+                    {libErr ? <p className="mt-1 text-xs text-amber-700">{libErr}</p> : <>
+                      <p className="mb-2 mt-1 text-xs text-slate-500">Save this section with all its settings, then add it to any page or theme from Add section.</p>
+                      <div className="flex gap-2">
+                        <input value={libName} onChange={(e) => setLibName(e.target.value.slice(0, 60))} placeholder={sectionLabel(current)} aria-label="Name for the saved section" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <button onClick={() => saveToLib(current)} disabled={libBusy} className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{libBusy ? 'Saving...' : 'Save'}</button>
+                      </div>
+                    </>}
+                  </div>
+                )}
               </div>
             )}
           </div>
