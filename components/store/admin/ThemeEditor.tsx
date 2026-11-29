@@ -164,6 +164,15 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     setData(d.theme); setName(d.name); draftRef.current = null; setDraftAt(''); setMsg('Your unsaved changes are back. Press Save to publish them.');
   }
   function discardDraft() { try { window.localStorage.removeItem(draftKey); } catch { /* ignore */ } draftRef.current = null; setDraftAt(''); }
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const { data, error } = await supabase.from('store_saved_sections').select('id, name, type, settings').eq('business_id', businessId).order('created_at', { ascending: false });
+      if (!live) return;
+      if (error) setLibErr('Saved sections need a one-time database update (run store_saved_sections.sql in the Supabase SQL Editor).'); else { setLibErr(''); setLib(readLibrary(data ?? [])); }
+    })();
+    return () => { live = false; };
+  }, [supabase, businessId]);
   function back() { if (dirty && !window.confirm('You have changes that are not saved. Leave anyway?')) return; onBack(); }
 
   if (!data) return <PageSkeleton />;
@@ -206,15 +215,6 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     setSel(s.id);
     setTimeout(() => frame.current?.contentWindow?.postMessage({ xenon: 'focus', focus: s.id }, window.location.origin), 300);
   };
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      const { data, error } = await supabase.from('store_saved_sections').select('id, name, type, settings').eq('business_id', businessId).order('created_at', { ascending: false });
-      if (!live) return;
-      if (error) setLibErr('Saved sections need a one-time database update (run store_saved_sections.sql in the Supabase SQL Editor).'); else { setLibErr(''); setLib(readLibrary(data ?? [])); }
-    })();
-    return () => { live = false; };
-  }, [supabase, businessId]);
   const saveToLib = async (sec: Section) => {
     if (libBusy) return; setLibBusy(true);
     const { data, error } = await supabase.from('store_saved_sections').insert(toLibraryRow(sec, cleanName(libName, sectionLabel(sec)), businessId)).select('id, name, type, settings').single();
