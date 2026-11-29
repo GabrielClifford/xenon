@@ -58,7 +58,7 @@ async function View({ params }: P) {
   return (
     <>
       <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} template="product">
-        <ProductDetail p={p} slug={slug} canOrder={d.shop.checkout.accepting} collections={mine.map((c) => ({ title: c.title, href: collectionHref(slug, c) }))} related={related} />
+        <ProductDetail p={p} slug={slug} canOrder={d.shop.checkout.accepting} collections={mine.map((c) => ({ title: c.title, href: collectionHref(slug, c) }))} related={related} settings={d.theme.sections.find((s) => s.type === 'main' && s.page === 'product')?.s} />
       </Storefront>
       {!d.prefs.noindex && !d.prefs.private && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(productJsonLd(p, `${origin}/b/${slug}/products/${encodeURIComponent(p.handle || p.id)}`, d.b.name, galleryOf(p).map(abs))) }} />

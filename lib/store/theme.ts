@@ -127,7 +127,7 @@ export const defaultSettings: ThemeSettings = {
 
 export const defaultSectionSettings: Record<SectionType, Record<string, unknown>> = {
   // the collection page's own settings live here (see collectionCfg.ts); other pages' main section ignores them
-  main: { search: true, sort: true, count: true, banner: false, layout: 'top', fAvail: true, fSale: true, fPrice: true, fOptions: true, fVendor: true, fType: true, perRow: '4', perRowPhone: '2', pageSize: '24', paging: 'more' },
+  main: { search: true, sort: true, count: true, banner: false, layout: 'top', fAvail: true, fSale: true, fPrice: true, fOptions: true, fVendor: true, fType: true, perRow: '4', perRowPhone: '2', pageSize: '24', paging: 'more', sticky: false, stickyOn: 'all', stickyImage: true, addLabel: '' },
   announcement: { text: 'Free delivery on orders over ₦50,000', link: '', bg: '', color: '', ends: '' },
   header: { logoText: '', logoImage: '', links: [{ label: 'Shop', href: '#products' }], showSearch: true, showCart: true, showAccount: true, showMenu: false, sticky: true, center: false, wide: false, navBelow: false },
   hero: { image: '', heading: 'Browse our latest products', sub: 'Quality you can trust, delivered to your door.', button: 'Shop all', link: '{store}/collections/all', height: 'medium', overlay: 35, align: 'center', valign: 'center', eyebrow: '', outline: false, textColor: '#ffffff', bg: '', ends: '', endsLabel: 'Ends in' },

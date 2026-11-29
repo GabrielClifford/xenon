@@ -1,18 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Minus, Plus, ShoppingBag } from 'lucide-react';
 import { Rail, StoreCard, badgeOf } from '@/components/store/Blocks';
 import ProductGallery from '@/components/store/ProductGallery';
 import { galleryOf } from '@/lib/store/gallery';
 import type { SiteProduct } from '@/components/SiteProducts';
+import { readProductCfg } from '@/lib/store/productCfg';
 import { firstAvailable, hasVariants, inStock, optionNames, optionValues, pickVariant, variantKey } from '@/lib/store/variants';
 
 const naira = (n: number) => '₦' + Number(n).toLocaleString('en-NG');
 
-export default function ProductDetail({ p, slug, collections, related, canOrder }: { p: SiteProduct; slug: string; collections: { title: string; href: string }[]; related: SiteProduct[]; canOrder: boolean }) {
+export default function ProductDetail({ p, slug, collections, related, canOrder, settings }: { p: SiteProduct; slug: string; collections: { title: string; href: string }[]; related: SiteProduct[]; canOrder: boolean; settings?: Record<string, unknown> }) {
+  const cfg = readProductCfg(settings);
   const [qty, setQty] = useState(1);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(false); // the Add to cart row has been scrolled out of sight (upwards)
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!cfg.sticky || !el || typeof IntersectionObserver === 'undefined') { setPast(false); return; }
+    const io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [cfg.sticky, p.id]);
   const vs = p.variants ?? [];
   const hv = hasVariants(p);
   const names = optionNames(vs);
@@ -66,13 +77,13 @@ export default function ProductDetail({ p, slug, collections, related, canOrder 
           ))}
 
           {canOrder && !soldOut && (
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div ref={rowRef} className="mt-6 flex flex-wrap items-center gap-3">
               <div className="flex items-center border" style={{ borderColor: 'var(--xs-text)' }}>
                 <button className="p-3" onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="Less"><Minus className="h-4 w-4" /></button>
                 <span className="w-10 text-center text-sm font-semibold" aria-live="polite">{qty}</span>
                 <button className="p-3" onClick={() => setQty((n) => Math.min(max, n + 1))} aria-label="More"><Plus className="h-4 w-4" /></button>
               </div>
-              <button className="xs-btn flex-1" onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: v ? variantKey(p.id, v.id) : p.id, qty } }))}><ShoppingBag className="h-4 w-4" />Add to cart</button>
+              <button className="xs-btn flex-1" onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: v ? variantKey(p.id, v.id) : p.id, qty } }))}><ShoppingBag className="h-4 w-4" />{cfg.addLabel || 'Add to cart'}</button>
             </div>
           )}
           {!canOrder && <p className="mt-6 rounded bg-amber-50 px-4 py-3 text-sm text-amber-800">We are not taking orders right now. Please check back soon.</p>}
@@ -83,6 +94,31 @@ export default function ProductDetail({ p, slug, collections, related, canOrder 
           )}
         </div>
       </div>
+      {cfg.sticky && canOrder && !soldOut && (
+        <>
+          <div className={cfg.stickyOn === 'phone' ? 'h-20 md:hidden' : 'h-20'} aria-hidden="true" />
+          <div role="region" aria-label="Buy this product" aria-hidden={!past}
+            className={`fixed inset-x-0 bottom-0 z-40 border-t shadow-[0_-4px_16px_rgba(0,0,0,.08)] transition-transform duration-200 ${past ? 'translate-y-0' : 'translate-y-full'} ${cfg.stickyOn === 'phone' ? 'md:hidden' : ''}`}
+            style={{ background: 'var(--xs-bg)', borderColor: 'var(--xs-border)', color: 'var(--xs-text)' }}>
+            <div className="xs-wrap flex items-center gap-3 py-2.5">
+              {cfg.stickyImage && galleryOf(p)[0] && /* eslint-disable-next-line @next/next/no-img-element */ <img src={galleryOf(p)[0]} alt="" className="hidden h-11 w-11 shrink-0 object-cover sm:block" />}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{p.name}</p>
+                <p className="text-sm">
+                  {was > 0 && <span className="xs-muted mr-2 line-through">{naira(was)}</span>}
+                  <span className={was > 0 ? 'xs-sale-price font-semibold' : 'font-semibold'}>{naira(price)}</span>
+                </p>
+              </div>
+              {hv && (
+                <select aria-label="Choose an option" value={v?.id ?? ''} tabIndex={past ? 0 : -1} onChange={(e) => { const x = vs.find((y) => y.id === e.target.value); if (x) { setChosen({ ...x.options }); setQty(1); } }} className="max-w-[40%] py-2 pl-2 pr-6 text-sm">
+                  {vs.map((x) => <option key={x.id} value={x.id} disabled={!inStock(x)}>{x.title}{inStock(x) ? '' : ' (sold out)'}</option>)}
+                </select>
+              )}
+              <button type="button" tabIndex={past ? 0 : -1} className="xs-btn shrink-0 !px-5" onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: v ? variantKey(p.id, v.id) : p.id, qty } }))}><ShoppingBag className="h-4 w-4" />{cfg.addLabel || 'Add to cart'}</button>
+            </div>
+          </div>
+        </>
+      )}
       {related.length > 0 && (
         <section className="mt-16">
           <h2 className="xs-h2 mb-6">You may also like</h2>

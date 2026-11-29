@@ -150,7 +150,18 @@ function SectionFields({ sec, set, owner, collections = [], productOpts = [] }: 
       <Seg label="Products per page" value={(sv(x.pageSize) || '24') as '24'} onChange={(v) => set('pageSize', v)} options={[['12', '12'], ['24', '24'], ['36', '36'], ['48', '48']]} />
       <Seg label="Show more products with" value={(sv(x.paging) || 'more') as 'more'} onChange={(v) => set('paging', v)} options={[['more', 'Load more button'], ['pages', 'Page numbers']]} />
     </>;
-    return <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">This part fills itself in with your {sec.page === 'product' ? 'product photo, price and Add to cart' : sec.page === 'cart' ? 'items in the cart, quantities and the Checkout button' : 'page text'}. You can drag it up or down to put other sections above or below it.</p>;
+    if (sec.page === 'product') return <>
+      <p className="mb-3 text-xs text-slate-500">This part fills itself in with the product's photos, price, options and Add to cart button. Choose how it helps shoppers buy.</p>
+      <TextF label="Add to cart button label" value={sv(x.addLabel)} onChange={(v) => set('addLabel', v)} hint="Leave empty for Add to cart. For example: Buy now, Order now." />
+      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500">Sticky buy bar</p>
+      {B('sticky', 'Keep a buy bar at the bottom of the screen after the Add to cart button scrolls out of sight')}
+      {x.sticky === true && <>
+        <Seg label="Show it on" value={(sv(x.stickyOn) || 'all') as 'all'} onChange={(v) => set('stickyOn', v)} options={[['all', 'Phones and computers'], ['phone', 'Phones only']]} />
+        {B('stickyImage', 'Show the product picture in the bar')}
+        <p className="text-[11px] text-slate-500">The bar shows the name, price, an option menu (for products with variants) and the Add to cart button. Use Interact mode and scroll the product page to see it.</p>
+      </>}
+    </>;
+    return <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">This part fills itself in with your {sec.page === 'cart' ? 'items in the cart, quantities and the Checkout button' : 'page text'}. You can drag it up or down to put other sections above or below it.</p>;
     case 'ticker': return <>
       <p className="mb-3 text-xs text-slate-500">A thin strip under the header. Messages rotate by themselves and customers can use the arrows.</p>
       <ListF label="Messages" noun="message" items={items(x.items)} onChange={(v) => set('items', v)} blank={{ text: '', link: '' }} fields={[{ key: 'text', label: 'Message' }, { key: 'link', label: 'Link (optional)' }]} max={8} />
