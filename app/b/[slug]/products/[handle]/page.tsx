@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Storefront from '@/components/store/Storefront';
+import { resolveTemplate } from '@/lib/store/templates';
 import MissingPage from '@/components/store/MissingPage';
 import ProductDetail from '@/components/store/ProductDetail';
 import PasswordGate from '@/components/store/PasswordGate';
@@ -52,14 +53,15 @@ async function View({ params }: P) {
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host') ?? ''}`;
   const abs = (u: string) => (u.startsWith('/') ? origin + u : u);
   const mine = d.collections.filter((c) => c.ids.includes(p.id));
+  const lay = resolveTemplate(d.theme.settings.templates, p.layout, 'product'); // the saved layout this product uses
   const relatedIds = Array.from(new Set(mine.flatMap((c) => c.ids))).filter((id) => id !== p.id);
   const byId = new Map(d.products.map((x) => [x.id, x]));
   const pool = relatedIds.length > 0 ? relatedIds.map((id) => byId.get(id)) : d.products.filter((x) => x.id !== p.id);
   const related = pool.filter((x): x is SiteProduct => !!x).slice(0, 8);
   return (
     <>
-      <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} template="product">
-        <ProductDetail p={p} slug={slug} canOrder={d.shop.checkout.accepting} collections={mine.map((c) => ({ title: c.title, href: collectionHref(slug, c) }))} related={related} settings={d.theme.sections.find((s) => s.type === 'main' && s.page === 'product')?.s} />
+      <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} template="product" templateId={lay}>
+        <ProductDetail p={p} slug={slug} canOrder={d.shop.checkout.accepting} collections={mine.map((c) => ({ title: c.title, href: collectionHref(slug, c) }))} related={related} settings={d.theme.sections.find((s) => s.type === 'main' && s.page === 'product' && (s.tpl ?? '') === lay)?.s} />
       </Storefront>
       {!d.prefs.noindex && !d.prefs.private && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(productJsonLd(p, `${origin}/b/${slug}/products/${encodeURIComponent(p.handle || p.id)}`, d.b.name, galleryOf(p).map(abs))) }} />

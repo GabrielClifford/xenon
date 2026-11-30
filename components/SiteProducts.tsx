@@ -33,6 +33,7 @@ export type SiteProduct = {
   images?: string[] | null;
   seo_title?: string | null;
   seo_description?: string | null;
+  layout?: string | null; // the saved product-page layout this product uses (see theme editor, Product page)
   variants?: Variant[]; // sizes, colours and so on, each with its own price and stock
   product_id?: string; // set on the cart copy of a variant: the product it belongs to
   variant_id?: string;

@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, EyeOff, GripVertical, History, Lock, Monitor, MousePointerClick, Redo2, Smartphone, Trash2, Undo2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
-import { ADDABLE, GROUP_ADDABLE, MAX_TEMPLATES, PAGE_ORDER, SINGLE, TEMPLATE_PAGES, newId, newSection, readTheme, sectionLabel, type PageId, type Section, type SectionType, type ThemeData, type ThemeSettings } from '@/lib/store/theme';
+import { ADDABLE, GROUP_ADDABLE, MAX_TEMPLATES, PAGE_ORDER, TEMPLATE_BASES, SINGLE, TEMPLATE_PAGES, newId, newSection, readTheme, sectionLabel, type PageId, type Section, type SectionType, type ThemeData, type ThemeSettings } from '@/lib/store/theme';
 import AddSection from './AddSection';
 import { cleanLabel, summarize, trimHistory } from '@/lib/store/versions';
 import { MAX_PROMPT } from '@/lib/store/ai';
 import { scheduleNote } from '@/lib/store/schedule';
 import { copySections, templateId } from '@/lib/store/templates';
+import LayoutProducts from './LayoutProducts';
 import { canSave, cleanName, instantiate, readLibrary, toLibraryRow, type LibraryItem } from '@/lib/store/library';
 import SectionForm from './SectionForm';
 import SettingsPanel from './SettingsPanel';
@@ -50,7 +51,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState('');
   const [libBusy, setLibBusy] = useState(false);
-  const [prods, setProds] = useState<{ id: string; title: string }[]>([]);
+  const [prods, setProds] = useState<{ id: string; title: string; layout: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [savedName, setSavedName] = useState('');
@@ -72,7 +73,9 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
       const { data: cr } = await supabase.from('collections').select('*').eq('business_id', businessId).order('title');
       setCols(((cr ?? []) as { id: string; title: string; handle?: string | null }[]).filter((c) => c.title).map((c) => ({ id: c.id, title: c.title, handle: slugify(c.handle && c.handle.trim() ? c.handle : c.title) })));
       const { data: pr } = await supabase.from('products').select('id, name').eq('business_id', businessId).order('name').limit(500);
-      setProds(((pr ?? []) as { id: string; name: string }[]).filter((p) => p.name).map((p) => ({ id: p.id, title: p.name })));
+      const { data: lr, error: le } = await supabase.from('products').select('id, layout').eq('business_id', businessId).limit(500); // product layouts; skipped until product_layouts.sql is run
+      const lay = new Map(le ? [] : ((lr ?? []) as { id: string; layout: string | null }[]).map((r) => [r.id, r.layout ?? ''] as const));
+      setProds(((pr ?? []) as { id: string; name: string }[]).filter((p) => p.name).map((p) => ({ id: p.id, title: p.name, layout: lay.get(p.id) ?? '' })));
       if (!row) return setMsg('Theme not found.');
       const t = readTheme(row);
       setName(row.name); setSavedName(row.name); setData(t); setSaved(JSON.stringify(t));
@@ -92,7 +95,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     })();
   }, [supabase, themeId, businessId]);
 
-  const post = useCallback((t: ThemeData) => { frame.current?.contentWindow?.postMessage({ xenon: 'theme', theme: t, template: tpl, templateId: tpl === 'page' ? tplId : '' }, window.location.origin); }, [tpl, tplId]);
+  const post = useCallback((t: ThemeData) => { frame.current?.contentWindow?.postMessage({ xenon: 'theme', theme: t, template: tpl, templateId: (TEMPLATE_BASES as string[]).includes(tpl) ? tplId : '' }, window.location.origin); }, [tpl, tplId]);
   useEffect(() => { frame.current?.contentWindow?.postMessage({ xenon: 'mode', interact }, window.location.origin); }, [interact]);
   useEffect(() => { if (data && ready.current) post(viewing ? readTheme({ settings: viewing.settings, sections: viewing.sections }) : data); }, [data, post, viewing]);
   useEffect(() => {
@@ -208,10 +211,11 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const idx = (id: string) => secs.findIndex((s) => s.id === id);
   const current = secs.find((s) => s.id === sel) ?? null;
   // the sections shown for a page: for the info pages only those of the open layout
-  const shown = (x: Section, pg: PageId) => x.page === pg && (pg !== 'page' || (x.tpl ?? '') === tplId);
+  const hasLayouts = (pg: PageId) => (TEMPLATE_BASES as string[]).includes(pg);
+  const shown = (x: Section, pg: PageId) => x.page === pg && (!hasLayouts(pg) || (x.tpl ?? '') === tplId);
   const rebuild = (d: ThemeData, pg: PageId, list: Section[]) => { d.sections = PAGE_ORDER.flatMap((p) => (p === pg ? [...d.sections.filter((x) => x.page === p && !shown(x, p)), ...list] : d.sections.filter((x) => x.page === p))); };
   const inGroup = (d: ThemeData, pg: PageId) => d.sections.filter((x) => shown(x, pg));
-  const stamp = (x: Section, pg: PageId) => { if (pg === 'page' && tplId) x.tpl = tplId; return x; };
+  const stamp = (x: Section, pg: PageId) => { if (hasLayouts(pg) && tplId) x.tpl = tplId; return x; };
 
   const move = (id: string, dir: -1 | 1) => change((d) => {
     const s = d.sections.find((x) => x.id === id); if (!s) return;
@@ -291,7 +295,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     } catch (e) { setAiErr(e instanceof Error ? e.message : 'The AI request failed.'); }
     setAiBusy(false);
   };
-  const addableFor = (pg: PageId): SectionType[] => (pg === 'header' ? GROUP_ADDABLE.header : pg === 'footer' ? GROUP_ADDABLE.footer : ADDABLE).filter((t) => (pg === 'page' && tplId ? !SINGLE.includes(t) : !SINGLE.includes(t) || !secs.some((s) => s.type === t)));
+  const addableFor = (pg: PageId): SectionType[] => (pg === 'header' ? GROUP_ADDABLE.header : pg === 'footer' ? GROUP_ADDABLE.footer : ADDABLE).filter((t) => (hasLayouts(pg) && tplId ? !SINGLE.includes(t) : !SINGLE.includes(t) || !secs.some((s) => s.type === t)));
   const pick = (id: string) => { setSel(id); frame.current?.contentWindow?.postMessage({ xenon: 'focus', focus: id }, window.location.origin); };
 
   const row = (s: Section) => {
@@ -322,22 +326,25 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     </div>
   );
   const changeTpl = (v: string) => { const [pg, id = ''] = v.split('|'); setTpl(pg as PageId); setTplId(id); setSel(null); };
-  const layouts = data.settings.templates;
+  const allLayouts = data.settings.templates;
+  const layouts = allLayouts.filter((t) => t.base === tpl); // the layouts of the kind of page being edited
   const openLayout = layouts.find((t) => t.id === tplId);
+  const kindName = tpl === 'product' ? 'product page' : 'info page';
   const newLayout = () => {
     if (layouts.length >= MAX_TEMPLATES) { setMsg(`You can keep up to ${MAX_TEMPLATES} layouts.`); return; }
-    const nm = window.prompt('Name this layout, for example Landing page or Size guide')?.trim().slice(0, 40);
+    const nm = window.prompt(tpl === 'product' ? 'Name this layout, for example Shoes or Digital download' : 'Name this layout, for example Landing page or Size guide')?.trim().slice(0, 40);
     if (!nm) return;
     const copy = window.confirm('Start with a copy of the sections of the layout you are looking at?\n\nOK = copy them. Cancel = start empty.');
-    const id = templateId(nm, layouts.map((t) => t.id));
+    const id = templateId(nm, allLayouts.map((t) => t.id));
+    const kind = tpl as 'page' | 'product';
     change((d) => {
-      const extra = copy ? copySections(d.sections, tplId, id, newId) : [];
-      d.settings.templates = [...d.settings.templates, { id, name: nm, base: 'page' }];
-      const main = { ...newSection('main', {}, 'page'), tpl: id };
-      d.sections = PAGE_ORDER.flatMap((p) => (p === 'page' ? [...d.sections.filter((x) => x.page === 'page'), main, ...extra] : d.sections.filter((x) => x.page === p)));
+      const extra = copy ? copySections(d.sections, tplId, id, newId, kind) : [];
+      d.settings.templates = [...d.settings.templates, { id, name: nm, base: kind }];
+      const main = { ...newSection('main', {}, kind), tpl: id };
+      d.sections = PAGE_ORDER.flatMap((p) => (p === kind ? [...d.sections.filter((x) => x.page === kind), main, ...extra] : d.sections.filter((x) => x.page === p)));
     });
-    setTpl('page'); setTplId(id); setSel(null);
-    setMsg(`Layout "${nm}" created. In Pages, choose it for any page.`);
+    setTplId(id); setSel(null);
+    setMsg(tpl === 'product' ? `Layout "${nm}" created. Choose which products use it in the list below the sections.` : `Layout "${nm}" created. In Pages, choose it for any page.`);
   };
   const renameLayout = () => {
     if (!openLayout) return;
@@ -346,7 +353,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   };
   const deleteLayout = () => {
     if (!openLayout) return;
-    if (!window.confirm(`Delete the layout "${openLayout.name}" and its sections? Pages that use it will show the default layout instead.`)) return;
+    if (!window.confirm(`Delete the layout "${openLayout.name}" and its sections? Pages or products that use it will show the default layout instead.`)) return;
     const gone = openLayout.id;
     change((d) => { d.settings.templates = d.settings.templates.filter((t) => t.id !== gone); d.sections = d.sections.filter((x) => x.tpl !== gone); });
     setTplId(''); setSel(null);
@@ -438,20 +445,24 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
                 </div>
                 <label className="block">
                   <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">Page you are editing</span>
-                  <select className={inp} value={tpl === 'page' && tplId ? `page|${tplId}` : tpl} onChange={(e) => changeTpl(e.target.value)}>{TEMPLATE_PAGES.flatMap((p) => [<option key={p.id} value={p.id}>{p.label}</option>, ...(p.id === 'page' ? layouts.map((t) => <option key={t.id} value={`page|${t.id}`}>{`   ${t.name} (layout)`}</option>) : [])])}</select>
+                  <select className={inp} value={hasLayouts(tpl) && tplId ? `${tpl}|${tplId}` : tpl} onChange={(e) => changeTpl(e.target.value)}>{TEMPLATE_PAGES.flatMap((p) => [<option key={p.id} value={p.id}>{p.label}</option>, ...allLayouts.filter((t) => t.base === p.id).map((t) => <option key={t.id} value={`${p.id}|${t.id}`}>{`   ${t.name} (layout)`}</option>)])}</select>
                 </label>
-                {tpl === 'page' && (
+                {hasLayouts(tpl) && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     <button type="button" onClick={newLayout} className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-700">New layout</button>
                     {openLayout && <>
                       <button type="button" onClick={renameLayout} className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-700">Rename</button>
                       <button type="button" onClick={deleteLayout} className="rounded-lg border border-red-200 px-2.5 py-1.5 font-semibold text-red-600">Delete</button>
                     </>}
-                    <span className="text-slate-400">{openLayout ? 'In Pages, choose this layout for any page.' : 'Layouts let different info pages look different.'}</span>
+                    <span className="text-slate-400">{openLayout ? (tpl === 'product' ? 'Choose which products use it below.' : 'In Pages, choose this layout for any page.') : `Layouts let different ${kindName}s look different.`}</span>
                   </div>
                 )}
                 {group('header', 'Header', 'Shown at the top of every page')}
-                {group(tpl, openLayout && tpl === 'page' ? `Layout: ${openLayout.name}` : TEMPLATE_PAGES.find((p) => p.id === tpl)?.label ?? 'Page', tpl === 'home' ? 'Add the sections of your home page. It starts empty.' : 'The locked part fills itself in. Add sections above or below it, drag to reorder.')}
+                {group(tpl, openLayout ? `Layout: ${openLayout.name}` : TEMPLATE_PAGES.find((p) => p.id === tpl)?.label ?? 'Page', tpl === 'home' ? 'Add the sections of your home page. It starts empty.' : 'The locked part fills itself in. Add sections above or below it, drag to reorder.')}
+                {tpl === 'product' && openLayout && (
+                  <LayoutProducts businessId={businessId} layoutId={openLayout.id} layoutName={openLayout.name} products={prods}
+                    onChanged={(ids, layout) => setProds((l) => l.map((p) => (ids.includes(p.id) ? { ...p, layout } : p)))} />
+                )}
                 {group('footer', 'Footer', 'Shown at the bottom of every page')}
               </div>
             )}

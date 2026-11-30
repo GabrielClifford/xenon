@@ -17,7 +17,10 @@ export async function loadProducts(supabase: ReturnType<typeof anon>, businessId
   // sizes, colours and so on; if the table cannot be read, products simply show without options
   const { data: vrows } = await supabase.from('product_variants').select('id, product_id, title, option_values, price, compare_at_price, stock, position').eq('business_id', businessId);
   const variants = readVariants(vrows ?? []);
-  return ((rows ?? []) as unknown as SiteProduct[]).map((p) => ({ ...p, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [], variants: variants[p.id] })); 
+  // which saved product layout each product uses; read on its own so older databases keep working
+  const { data: lrows, error: lerr } = await supabase.from('products').select('id, layout').eq('business_id', businessId);
+  const layoutOf = new Map<string, string>(lerr ? [] : ((lrows ?? []) as { id: string; layout: string | null }[]).filter((r) => r.layout).map((r) => [r.id, r.layout as string]));
+  return ((rows ?? []) as unknown as SiteProduct[]).map((p) => ({ ...p, layout: layoutOf.get(p.id) ?? null, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [], variants: variants[p.id] })); 
 }
 
 export async function loadCollections(supabase: ReturnType<typeof anon>, businessId: string, products: SiteProduct[]): Promise<StoreCollection[]> {

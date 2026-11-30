@@ -51,7 +51,7 @@ export default function PagesTab({ biz }: { biz: Biz }) {
       setLayoutOk(false); setRows((data ?? []) as PageRow[]);
     } else { setLayoutOk(true); setRows((first.data ?? []) as unknown as PageRow[]); }
     const { data: th } = await supabase.from('store_themes').select('settings').eq('business_id', biz.id).eq('status', 'live').maybeSingle();
-    setLayouts(cleanTemplates((th?.settings as { templates?: unknown } | null)?.templates));
+    setLayouts(cleanTemplates((th?.settings as { templates?: unknown } | null)?.templates).filter((t) => t.base === 'page'));
   }, [supabase, biz.id]);
   useEffect(() => { load(); }, [load]);
 

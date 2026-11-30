@@ -44,7 +44,7 @@ export type ThemeSettings = {
   popovers: { radius: number; border: number; shadow: boolean };
   prices: { code: boolean };
   cards: { quickAdd: 'always' | 'hover'; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number };
-  templates: TemplateDef[]; // saved layouts for the info pages
+  templates: TemplateDef[]; // saved layouts for the info pages and the product pages
   notFound: { heading: string; text: string; button: string; link: string; showCollections: boolean }; // the page shown for a wrong address
   seo: SeoSettings; // how product and collection pages are titled in search results
   css: string;
@@ -63,7 +63,9 @@ export const TEMPLATE_PAGES: { id: PageId; label: string }[] = [
 ];
 // tpl: the custom layout (template) a section belongs to, for example a saved "Landing page" layout of the info pages. No tpl = the default layout.
 export type Section = { id: string; type: SectionType; page: PageId; visible: boolean; s: Record<string, unknown>; tpl?: string };
-export type TemplateDef = { id: string; name: string; base: 'page' };
+export type TemplateBase = 'page' | 'product';
+export const TEMPLATE_BASES: TemplateBase[] = ['page', 'product'];
+export type TemplateDef = { id: string; name: string; base: TemplateBase };
 export const MAX_TEMPLATES = 12;
 export function cleanTemplates(raw: unknown): TemplateDef[] {
   const out: TemplateDef[] = [];
@@ -73,8 +75,8 @@ export function cleanTemplates(raw: unknown): TemplateDef[] {
     const o = t as Record<string, unknown>;
     const id = typeof o.id === 'string' && /^[a-z0-9-]{1,24}$/.test(o.id) ? o.id : '';
     const name = typeof o.name === 'string' ? o.name.trim().slice(0, 40) : '';
-    if (!id || !name || o.base !== 'page' || out.some((x) => x.id === id)) continue;
-    out.push({ id, name, base: 'page' });
+    if (!id || !name || (o.base !== 'page' && o.base !== 'product') || out.some((x) => x.id === id)) continue;
+    out.push({ id, name, base: o.base });
     if (out.length >= MAX_TEMPLATES) break;
   }
   return out;
@@ -348,7 +350,7 @@ function cleanBlocks(v: unknown): Record<string, string>[] {
 }
 
 function readSections(raw: unknown, templates: TemplateDef[] = []): Section[] {
-  const tplIds = new Set(templates.map((t) => t.id));
+  const tplBase = new Map(templates.map((t) => [t.id, t.base] as const));
   const types = Object.keys(defaultSectionSettings) as SectionType[];
   const list: Section[] = [];
   const seen = new Set<string>();
@@ -360,8 +362,8 @@ function readSections(raw: unknown, templates: TemplateDef[] = []): Section[] {
       if (type === 'announcement' || type === 'header') page = 'header';
       else if (type === 'footer') page = 'footer';
       else if (type === 'main' && !['collection', 'product', 'cart', 'page'].includes(page)) continue;
-      // a section can belong to a saved layout of the info pages; anywhere else the mark is ignored
-      const tpl = typeof x.tpl === 'string' && tplIds.has(x.tpl) && page === 'page' && type !== 'announcement' && type !== 'header' && type !== 'footer' ? x.tpl : undefined;
+      // a section can belong to a saved layout of its own kind of page (info pages or product pages); anywhere else the mark is ignored
+      const tpl = typeof x.tpl === 'string' && tplBase.get(x.tpl) === page && type !== 'announcement' && type !== 'header' && type !== 'footer' ? x.tpl : undefined;
       if (SINGLE.includes(type) && list.some((s) => s.type === type && (type !== 'main' || (s.page === page && s.tpl === tpl)))) continue;
       let id = typeof x.id === 'string' && /^[a-z0-9]{1,40}$/i.test(x.id) ? x.id : newId();
       if (seen.has(id)) id = newId();
@@ -400,9 +402,9 @@ function readSections(raw: unknown, templates: TemplateDef[] = []): Section[] {
   for (const pg of ['collection', 'product', 'cart', 'page'] as PageId[]) {
     if (!list.some((s) => s.type === 'main' && s.page === pg && !s.tpl)) list.push(newSection('main', {}, pg));
   }
-  // every saved layout of the info pages has its own locked page-content part
+  // every saved layout has its own locked page-content part
   for (const t of templates) {
-    if (!list.some((s) => s.type === 'main' && s.page === 'page' && s.tpl === t.id)) list.push({ ...newSection('main', {}, 'page'), tpl: t.id });
+    if (!list.some((s) => s.type === 'main' && s.page === t.base && s.tpl === t.id)) list.push({ ...newSection('main', {}, t.base), tpl: t.id });
   }
   // one list, always in the same order: header group, each page (default layout first, then each saved layout), footer group
   const layouts = ['', ...templates.map((t) => t.id)];
