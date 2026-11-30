@@ -144,6 +144,20 @@ export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s:
         <SeoPreview title={fillPattern(s.seo.collectionTitle || '{title} - {store}', { title: 'Sample collection', store: storeName })} description={fillPattern(s.seo.collectionDesc || 'Shop {title} at {store}.', { title: 'Sample collection', store: storeName })} url="yourstore.com/b/shop/collections/sample" />
         <p className="text-xs text-slate-500">Also added automatically: price and availability data for Google product listings, a sharing picture and text for WhatsApp, and a sitemap at /b/your-store/sitemap.xml that you can submit in Google Search Console.</p>
       </>)}
+      {g('Page not found (404)', <>
+        <p className="mb-3 text-xs text-slate-500">What customers see when a link is wrong, or a product or page was removed. It appears inside your header and footer. To see it live after saving, open your store address followed by any wrong word, like /b/your-store/oops.</p>
+        <Field label="Heading"><input className={inp} value={s.notFound.heading} onChange={(e) => upd((d) => { d.notFound.heading = e.target.value.slice(0, 80); })} /></Field>
+        <Field label="Message"><textarea rows={3} className={inp} value={s.notFound.text} onChange={(e) => upd((d) => { d.notFound.text = e.target.value.slice(0, 300); })} /></Field>
+        <Field label="Button text (empty = no button)"><input className={inp} value={s.notFound.button} onChange={(e) => upd((d) => { d.notFound.button = e.target.value.slice(0, 40); })} /></Field>
+        <Field label="Button goes to" hint="Leave empty for your home page. Or use {store}/collections/all for all products."><input className={inp} value={s.notFound.link} onChange={(e) => upd((d) => { d.notFound.link = e.target.value.slice(0, 300); })} placeholder="{store}/collections/all" /></Field>
+        <BoolF label="Show a few collections to browse" value={s.notFound.showCollections} onChange={(v) => upd((d) => { d.notFound.showCollections = v; })} />
+        <div className="mt-3 rounded-lg border border-slate-200 p-4 text-center" style={{ background: s.colors.background, color: s.colors.text }}>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.3em] opacity-60">404</p>
+          <p className="mt-1 text-lg font-bold">{s.notFound.heading || 'Page not found'}</p>
+          {s.notFound.text && <p className="mt-1 text-xs opacity-70">{s.notFound.text}</p>}
+          {s.notFound.button && <span className="mt-3 inline-block px-4 py-2 text-xs font-semibold" style={{ background: s.colors.primary, color: s.colors.primaryText }}>{s.notFound.button}</span>}
+        </div>
+      </>)}
       {g('Custom CSS', <Field label="Advanced styling" hint="Only for people who know CSS. Write plain rules such as .xs-card { box-shadow: none }. Imports and scripts are removed for safety.">
         <textarea rows={8} className={`${inp} font-mono text-xs`} value={s.css} onChange={(e) => upd((d) => { d.css = e.target.value; })} placeholder=".xs-btn { letter-spacing: 1px; }" /></Field>)}
     </div>

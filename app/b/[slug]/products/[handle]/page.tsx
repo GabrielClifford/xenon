@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Storefront from '@/components/store/Storefront';
+import MissingPage from '@/components/store/MissingPage';
 import ProductDetail from '@/components/store/ProductDetail';
 import PasswordGate from '@/components/store/PasswordGate';
 import ConsentGate from '@/components/ConsentGate';
@@ -46,7 +47,7 @@ async function View({ params }: P) {
     if (!(await tokenOk(slug, token))) return <PasswordGate slug={slug} name={d.info.name} />;
   }
   const p = find(d.products, handle);
-  if (!p) notFound();
+  if (!p) return <MissingPage d={d} slug={slug} />;
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host') ?? ''}`;
   const abs = (u: string) => (u.startsWith('/') ? origin + u : u);

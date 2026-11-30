@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Storefront from '@/components/store/Storefront';
+import MissingPage from '@/components/store/MissingPage';
 import CollectionView from '@/components/store/CollectionView';
 import PasswordGate from '@/components/store/PasswordGate';
 import ConsentGate from '@/components/ConsentGate';
@@ -41,7 +42,7 @@ async function View({ params }: P) {
     if (!(await tokenOk(slug, token))) return <PasswordGate slug={slug} name={d.info.name} />;
   }
   const c = pick(d, handle);
-  if (!c) notFound();
+  if (!c) return <MissingPage d={d} slug={slug} />;
   const byId = new Map(d.products.map((p) => [p.id, p]));
   const products = c.ids.map((id) => byId.get(id)).filter((p): p is SiteProduct => !!p);
   const others = [d.allCollection, ...d.collections.filter((x) => x.ids.length > 0)].map((x) => ({ id: x.id, title: x.title, href: collectionHref(slug, x) }));

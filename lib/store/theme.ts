@@ -44,6 +44,7 @@ export type ThemeSettings = {
   popovers: { radius: number; border: number; shadow: boolean };
   prices: { code: boolean };
   cards: { quickAdd: 'always' | 'hover'; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number };
+  notFound: { heading: string; text: string; button: string; link: string; showCollections: boolean }; // the page shown for a wrong address
   seo: SeoSettings; // how product and collection pages are titled in search results
   css: string;
 };
@@ -121,6 +122,7 @@ export const defaultSettings: ThemeSettings = {
   popovers: { radius: 16, border: 1, shadow: true },
   prices: { code: false },
   cards: { quickAdd: 'always', quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2 },
+  notFound: { heading: 'Page not found', text: 'The page you are looking for does not exist or may have moved.', button: 'Continue shopping', link: '', showCollections: true },
   seo: { ...DEFAULT_SEO },
   css: '',
 };
@@ -288,6 +290,7 @@ function readSettings(raw: unknown): ThemeSettings {
     popovers: { radius: num(r.popovers?.radius, 0, 40, d.popovers.radius), border: num(r.popovers?.border, 0, 4, d.popovers.border), shadow: bool(r.popovers?.shadow, d.popovers.shadow) },
     prices: { code: bool(r.prices?.code, d.prices.code) },
     cards: { quickAdd: oneOf(r.cards?.quickAdd, ['always', 'hover'] as const, d.cards.quickAdd), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)) },
+    notFound: { heading: str(r.notFound?.heading, d.notFound.heading, 80), text: str(r.notFound?.text, d.notFound.text, 300), button: str(r.notFound?.button, d.notFound.button, 40), link: typeof r.notFound?.link === 'string' ? r.notFound.link.trim().slice(0, 300) : d.notFound.link, showCollections: typeof r.notFound?.showCollections === 'boolean' ? r.notFound.showCollections : d.notFound.showCollections },
     seo: { collectionTitle: str(r.seo?.collectionTitle, DEFAULT_SEO.collectionTitle, 120), collectionDesc: str(r.seo?.collectionDesc, DEFAULT_SEO.collectionDesc, 240), productTitle: str(r.seo?.productTitle, DEFAULT_SEO.productTitle, 120), productDesc: str(r.seo?.productDesc, DEFAULT_SEO.productDesc, 240) },
     css: sanitizeCss(str(r.css, '', 8000)),
   };

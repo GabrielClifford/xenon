@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Storefront from '@/components/store/Storefront';
+import MissingPage from '@/components/store/MissingPage';
 import PasswordGate from '@/components/store/PasswordGate';
 import { Markdown } from '@/lib/store/markdown';
 import { Skeleton } from '@/components/Skeleton';
@@ -34,7 +35,7 @@ async function PageView({ params }: P) {
     if (!(await tokenOk(slug, token))) return <PasswordGate slug={slug} name={d.info.name} />;
   }
   const pg = await getPage(slug, handle, d.b.id);
-  if (!pg) notFound();
+  if (!pg) return <MissingPage d={d} slug={slug} />;
   const ctx = { slug, trusted: d.prefs.trusted };
   const wa = (d.info.phone ?? '').replace(/\D/g, '');
   return (
