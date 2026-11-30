@@ -10,12 +10,13 @@ import FloatChat from '@/components/store/FloatChat';
 import Countdown from '@/components/store/Countdown';
 import { CollectionRow, CollectionTabs, CollectionTiles, FeaturedProduct, Gallery, NewsletterForm, MultiColumn, PeopleRail, Slideshow, Ticker, VideoBlock, type Col, type Person, type Slide, type Tab, type Tile } from '@/components/store/Blocks';
 import type { PageId } from '@/lib/store/theme';
-import { allCollection, collectionHref, productHref, type StoreCollection } from '@/lib/store/collections';
+import { allCollection, collectionHref, type StoreCollection } from '@/lib/store/collections';
 import { fontsHref, safeColor, safeHref, strokeWidth, themeCss, type Section, type ThemeData } from '@/lib/store/theme';
 import { parseVideo } from '@/lib/store/video';
 import HeaderNav from '@/components/store/HeaderNav';
 import { readMenu } from '@/lib/store/menu';
 import { isShown } from '@/lib/store/schedule';
+import SearchPanel from '@/components/store/SearchPanel';
 import { focusOf } from '@/lib/store/focus';
 import { Markdown, linkFor, type LinkCtx } from '@/lib/store/markdown';
 
@@ -41,6 +42,7 @@ export default function Storefront({
   const [q, setQ] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [dropOpen, setDropOpen] = useState(false); // the suggestions under the computer search box
   // scheduled sections are decided in the browser, so a cached page never shows an expired promotion
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
@@ -158,7 +160,12 @@ export default function Storefront({
                   {x.showSearch !== false && (
                     <label className="relative hidden sm:block">
                       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" strokeWidth={sw} />
-                      <input value={q} onChange={(e) => { setQ(e.target.value); window.dispatchEvent(new CustomEvent('xenon:search', { detail: e.target.value })); }} placeholder="Search products" className="w-44 py-2 pl-9 pr-3 text-sm" aria-label="Search products" />
+                      <input value={q} onChange={(e) => { setQ(e.target.value); setDropOpen(true); window.dispatchEvent(new CustomEvent('xenon:search', { detail: e.target.value })); }} onFocus={() => setDropOpen(true)} onBlur={() => setDropOpen(false)} onKeyDown={(e) => { if (e.key === 'Escape') { setDropOpen(false); (e.target as HTMLInputElement).blur(); } }} placeholder="Search products" className="w-44 py-2 pl-9 pr-3 text-sm" aria-label="Search products" autoComplete="off" />
+                      {dropOpen && q.trim() && !preview && (
+                        <div onMouseDown={(e) => e.preventDefault()} className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-96 overflow-y-auto border p-4 shadow-xl" style={{ background: 'var(--xs-bg)', color: 'var(--xs-text)', borderColor: 'var(--xs-border)' }}>
+                          <SearchPanel q={q} products={products} collections={collections} slug={info.slug} compact onGo={() => { setDropOpen(false); }} />
+                        </div>
+                      )}
                     </label>
                   )}
                   {x.showSearch !== false && <button onClick={() => setSearchOpen(true)} aria-label="Search" className="p-1 sm:hidden"><Search className="h-5 w-5" strokeWidth={sw} /></button>}
@@ -551,7 +558,6 @@ export default function Storefront({
   // header group + this page + footer group; the chat button follows the customer on every page
   const tplSecs = theme.sections.filter((sec) => sec.visible && (preview || editor || isShown(sec.s, now)) && (sec.page === 'header' || sec.page === 'footer' || sec.page === tpl || sec.type === 'floatchat'));
   const headerLinks = readMenu(hdr?.s.links);
-  const results = q.trim() ? products.filter((p) => `${p.name} ${p.category ?? ''} ${p.product_type ?? ''} ${p.vendor ?? ''} ${(p.tags ?? []).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12) : [];
   const closeSearch = () => { setSearchOpen(false); };
   return (
     <div className="xs-store">
@@ -608,16 +614,7 @@ export default function Storefront({
             <button onClick={() => { closeSearch(); }} aria-label="Close search"><X className="h-5 w-5" /></button>
           </div>
           <div className="mx-auto max-w-2xl px-6 py-6">
-            {!q.trim() ? <p className="xs-muted py-10 text-center text-xs uppercase tracking-widest">Type to search our products</p>
-              : results.length === 0 ? <p className="xs-muted py-10 text-center text-sm">No products found for &ldquo;{q}&rdquo;.</p>
-              : <ul className="divide-y" style={{ borderColor: 'var(--xs-border)' }}>{results.map((p) => (
-                <li key={p.id}>
-                  <Link href={productHref(info.slug, p)} onClick={() => { closeSearch(); }} className="flex items-center gap-4 py-4">
-                    <span className="h-20 w-16 shrink-0 overflow-hidden" style={{ background: 'var(--xs-border)' }}>{p.photo_url && /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.photo_url} alt="" className="h-full w-full object-cover object-top" />}</span>
-                    <span className="flex-1 text-sm font-medium">{p.name}</span>
-                    <span className="text-sm font-medium">₦{Number(p.price).toLocaleString()}</span>
-                  </Link>
-                </li>))}</ul>}
+            <SearchPanel q={q} products={products} collections={collections} slug={info.slug} onGo={closeSearch} />
           </div>
         </div>
       )}
