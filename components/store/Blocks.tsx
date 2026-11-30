@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
+import { Eye } from 'lucide-react';
+import QuickView from '@/components/store/QuickView';
 import { focusOf } from '@/lib/store/focus';
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -29,8 +32,11 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
   const was = p.compare_at_price && p.compare_at_price > p.price ? p.compare_at_price : 0;
   const custom = badgeOf(p);
   const href = productHref(slug, p);
+  const [qv, setQv] = useState(false);
+  const [host, setHost] = useState<HTMLElement | null>(null); // the pop-up is placed inside the store wrapper so it keeps the theme colours
   return (
     <div className={`xs-card group flex flex-col ${width}`}>
+      <div className="relative">
       <Link href={href} className="xs-media relative block overflow-hidden" aria-label={p.name}>
         <div className={portrait ? 'aspect-[3/4]' : 'aspect-square'}>
           {p.photo_url && /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.photo_url} alt={p.name} loading="lazy" className={`h-full w-full object-cover ${portrait ? 'object-top' : ''}`} />}
@@ -41,6 +47,9 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
           : p.stock !== null && p.stock <= 5 ? <span className="xs-badge">Only {p.stock} left</span> : null}
         {!soldOut && was > 0 && custom && <span className="xs-badge" style={{ top: 34 }}>{custom}</span>}
       </Link>
+        <button type="button" onClick={(e) => { const host = (e.currentTarget as HTMLElement).closest('.xs-store') as HTMLElement | null; setHost(host); setQv(true); }} className="xs-qv" aria-label={`Quick view: ${p.name}`}><Eye className="h-3.5 w-3.5" />Quick view</button>
+      </div>
+      {qv && host && createPortal(<QuickView p={p} slug={slug} onClose={() => setQv(false)} />, host)}
       <div className="flex flex-1 flex-col pt-3">
         <Link href={href} className="xs-pname line-clamp-2">{p.name}</Link>
         {p.product_type && <p className="xs-muted mt-0.5 text-xs">{p.product_type}</p>}

@@ -126,6 +126,7 @@ export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s:
         <BoolF label="Drop shadow" value={s.popovers.shadow} onChange={(v) => upd((d) => { d.popovers.shadow = v; })} /></>)}
       {g('Product cards', <>
         <Seg label="Add to cart button" value={s.cards.quickAdd} options={[['always', 'Always show'], ['hover', 'On hover']]} onChange={(v) => upd((d) => { d.cards.quickAdd = v; })} />
+        <BoolF label="Quick view button (opens a pop-up with options and Add to cart)" value={s.cards.quickView} onChange={(v) => upd((d) => { d.cards.quickView = v; })} />
         <RangeF label="Corner radius" min={0} max={40} unit="px" value={s.cards.radius} onChange={(v) => upd((d) => { d.cards.radius = v; })} />
         <Seg label="Card border" value={s.cards.border} options={[['solid', 'Show'], ['none', 'Hide']]} onChange={(v) => upd((d) => { d.cards.border = v; })} />
         <RangeF label="Products per row (computer)" min={2} max={6} value={s.cards.columns} onChange={(v) => upd((d) => { d.cards.columns = v; })} />

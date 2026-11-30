@@ -43,7 +43,7 @@ export type ThemeSettings = {
   inputs: { radius: number; border: number };
   popovers: { radius: number; border: number; shadow: boolean };
   prices: { code: boolean };
-  cards: { quickAdd: 'always' | 'hover'; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number };
+  cards: { quickAdd: 'always' | 'hover'; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number };
   seo: SeoSettings; // how product and collection pages are titled in search results
   css: string;
 };
@@ -120,7 +120,7 @@ export const defaultSettings: ThemeSettings = {
   inputs: { radius: 8, border: 1 },
   popovers: { radius: 16, border: 1, shadow: true },
   prices: { code: false },
-  cards: { quickAdd: 'always', radius: 12, border: 'solid', columns: 4, mobileColumns: 2 },
+  cards: { quickAdd: 'always', quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2 },
   seo: { ...DEFAULT_SEO },
   css: '',
 };
@@ -197,7 +197,7 @@ const BASE_SETTINGS: ThemeSettings = mk({
     h: { h1: t(60, 'tight', 'heading', 'tight', true), h2: t(26, 'tight', 'heading', 'loose', true), h4: t(20, 'tight', 'heading', 'loose', true), h5: t(12, 'loose', 'subheading', 'loose', true) },
     page: { width: 'wide' },
     buttons: { radius: 0, sRadius: 0, upper: true, border: 1 },
-    cards: { radius: 0, border: 'none', columns: 4, mobileColumns: 2 },
+    cards: { quickView: true, radius: 0, border: 'none', columns: 4, mobileColumns: 2 },
     badges: { radius: 0, upper: true }, inputs: { radius: 0 }, popovers: { radius: 0 }, anim: { hover: 'zoom' },
 });
 
@@ -287,7 +287,7 @@ function readSettings(raw: unknown): ThemeSettings {
     inputs: { radius: num(r.inputs?.radius, 0, 30, d.inputs.radius), border: num(r.inputs?.border, 0, 4, d.inputs.border) },
     popovers: { radius: num(r.popovers?.radius, 0, 40, d.popovers.radius), border: num(r.popovers?.border, 0, 4, d.popovers.border), shadow: bool(r.popovers?.shadow, d.popovers.shadow) },
     prices: { code: bool(r.prices?.code, d.prices.code) },
-    cards: { quickAdd: oneOf(r.cards?.quickAdd, ['always', 'hover'] as const, d.cards.quickAdd), radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)) },
+    cards: { quickAdd: oneOf(r.cards?.quickAdd, ['always', 'hover'] as const, d.cards.quickAdd), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)) },
     seo: { collectionTitle: str(r.seo?.collectionTitle, DEFAULT_SEO.collectionTitle, 120), collectionDesc: str(r.seo?.collectionDesc, DEFAULT_SEO.collectionDesc, 240), productTitle: str(r.seo?.productTitle, DEFAULT_SEO.productTitle, 120), productDesc: str(r.seo?.productDesc, DEFAULT_SEO.productDesc, 240) },
     css: sanitizeCss(str(r.css, '', 8000)),
   };
@@ -461,6 +461,9 @@ export function themeCss(s: ThemeSettings): string {
     hover,
     `.xs-store .xs-badge{position:absolute!important;${badgePos};border-radius:${s.badges.radius}px!important;background:${c.soldBg}!important;color:${c.soldText}!important;${s.badges.upper ? 'text-transform:uppercase;letter-spacing:.05em;' : ''}font-size:11px!important;padding:4px 10px!important}`,
     s.cards.quickAdd === 'hover' ? `@media(hover:hover){.xs-store .xs-card .xs-add{opacity:0;transition:opacity .2s}.xs-store .xs-card:hover .xs-add{opacity:1}}` : '',
+    s.cards.quickView
+      ? `.xs-store .xs-qv{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;background:var(--xs-bg);color:var(--xs-text);border:1px solid var(--xs-border);border-radius:${s.buttons.radius}px;z-index:2;cursor:pointer}@media(hover:hover){.xs-store .xs-qv{opacity:0;transition:opacity .2s}.xs-store .xs-card:hover .xs-qv,.xs-store .xs-qv:focus-visible{opacity:1}}`
+      : `.xs-store .xs-qv{display:none}`,
     `.xs-store .xs-price{color:var(--xs-text)!important}`,
     `.xs-store .xs-badge.xs-sale{background:${c.saleBg}!important;color:${c.saleText}!important}`,
     `.xs-store .xs-sale-price{color:${c.saleBg}!important}`,
