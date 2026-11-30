@@ -1,5 +1,6 @@
 'use client';
 
+import { focusOf } from '@/lib/store/focus';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
@@ -51,7 +52,7 @@ export default function HeaderNav({ items, resolve, img, className = '' }: { ite
                   {it.promo && (
                     <Lnk href={it.promo.href || it.href || '#'} resolve={resolve} onClick={() => setOpen(null)} className="relative block overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={img(it.promo.image)} alt={it.promo.title} className="aspect-[4/5] w-full object-cover" loading="lazy" />
+                      <img src={img(it.promo.image)} alt={it.promo.title} style={{ objectPosition: focusOf(it.promo.image) }} className="aspect-[4/5] w-full object-cover" loading="lazy" />
                       {it.promo.title && <span className="absolute inset-x-0 bottom-0 bg-black/55 p-3 text-sm font-semibold text-white">{it.promo.title}</span>}
                     </Lnk>
                   )}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { focusOf } from '@/lib/store/focus';
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { productHref } from '@/lib/store/collections';
@@ -130,7 +131,7 @@ export function CollectionTiles({ tiles, heading, columns }: { tiles: Tile[]; he
         {tiles.map((t, i) => (
           <L key={i} href={t.href} className="group block">
             <div className="xs-media relative aspect-[3/4] overflow-hidden">
-              {t.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={t.image} alt="" loading="lazy" className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />}
+              {t.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={t.image} alt="" loading="lazy" style={{ objectPosition: focusOf(t.image) }} className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />}
             </div>
             <p className="xs-pname mt-3">{t.title}</p>
             {t.button && <span className="mt-1 inline-block border-b border-current pb-0.5 text-[11px] font-bold uppercase tracking-[0.2em]">{t.button}</span>}
@@ -162,7 +163,7 @@ export function PeopleRail({ items, heading, subtitle }: { items: Person[]; head
             const inner = (
               <>
                 <div className="xs-media relative aspect-[3/4] overflow-hidden">
-                  {it.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.image} alt={it.name} loading="lazy" className="h-full w-full object-cover object-top" /> : <span className="flex h-full items-center justify-center text-4xl font-bold opacity-30">{it.name.charAt(0).toUpperCase()}</span>}
+                  {it.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.image} alt={it.name} loading="lazy" style={{ objectPosition: focusOf(it.image) }} className="h-full w-full object-cover object-top" /> : <span className="flex h-full items-center justify-center text-4xl font-bold opacity-30">{it.name.charAt(0).toUpperCase()}</span>}
                   {it.tag && <span className="absolute bottom-3 left-3 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-black">{it.tag}</span>}
                 </div>
                 <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold">{it.name}{it.verified && <BadgeCheck className="h-4 w-4 text-sky-500" aria-label="Verified" />}</p>
@@ -214,7 +215,7 @@ export function Gallery({ items, heading, handleText, link }: { items: { image: 
         </div>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
           {items.map((g, i) => {
-            const img = /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.image} alt="" loading="lazy" className="aspect-square w-full object-cover" />;
+            const img = /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.image} alt="" loading="lazy" style={{ objectPosition: focusOf(g.image) }} className="aspect-square w-full object-cover" />;
             return g.href ? <L key={i} href={g.href} external>{img}</L> : <div key={i}>{img}</div>;
           })}
         </div>
@@ -276,7 +277,7 @@ export function Slideshow({ slides, height, autoplay, seconds, arrows, dots, ali
       <div className="grid" aria-live={autoplay && !paused ? 'off' : 'polite'}>
         {slides.map((sl, k) => (
           <div key={k} role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${n}`} aria-hidden={k !== cur} className="relative flex items-center transition-opacity duration-700" style={{ gridArea: '1 / 1', minHeight: height, opacity: k === cur ? 1 : 0, visibility: k === cur ? 'visible' : 'hidden' }}>
-            {sl.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={sl.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading={k === 0 ? 'eager' : 'lazy'} />}
+            {sl.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={sl.image} alt="" style={{ objectPosition: focusOf(sl.image) }} className="absolute inset-0 h-full w-full object-cover" loading={k === 0 ? 'eager' : 'lazy'} />}
             <div className="absolute inset-0" style={{ background: `rgba(0,0,0,${overlay / 100})` }} />
             <div className={`xs-wrap relative w-full py-12 ${arrows && n > 1 ? 'px-12' : ''} ${left ? 'text-left' : 'text-center'}`}>
               {sl.eyebrow && <span className="xs-sub mb-3 block text-xs font-semibold uppercase tracking-[0.3em] opacity-80">{sl.eyebrow}</span>}
@@ -318,7 +319,7 @@ export function MultiColumn({ heading, cols, perRow, shape, align, button, phone
       {heading && <h2 className="xs-h2 mb-8 text-center">{heading}</h2>}
       <div className={`${tight ? 'gap-y-2 sm:gap-y-3' : 'gap-y-10'} ${grid}`}>
         {cols.map((c, i) => {
-          const img = c.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" />;
+          const img = c.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.image} alt="" loading="lazy" style={{ objectPosition: focusOf(c.image) }} className="h-full w-full object-cover" />;
           const over = textOn === 'image' && !!img && !!c.heading; // the name is written on top of the picture, like a category tile
           const pic = img ? (
             <div className={`relative overflow-hidden ${ratio}`} style={{ background: 'var(--xs-border)' }}>
@@ -390,7 +391,7 @@ export function VideoBlock({ heading, video, title, ratio, poster, narrow }: { h
         ) : (
           <button type="button" onClick={() => setOn(true)} aria-label={`Play video${title ? `: ${title}` : ''}`} className="absolute inset-0 flex h-full w-full items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {poster && <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
+            {poster && <img src={poster} alt="" style={{ objectPosition: focusOf(poster) }} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
             <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-black shadow-lg"><svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg></span>
           </button>
         )}

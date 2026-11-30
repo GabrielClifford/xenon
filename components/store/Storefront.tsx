@@ -16,6 +16,7 @@ import { parseVideo } from '@/lib/store/video';
 import HeaderNav from '@/components/store/HeaderNav';
 import { readMenu } from '@/lib/store/menu';
 import { isShown } from '@/lib/store/schedule';
+import { focusOf } from '@/lib/store/focus';
 import { Markdown, linkFor, type LinkCtx } from '@/lib/store/markdown';
 
 export type StoreInfo = { name: string; slug: string; phone?: string; about?: string; photoUrl?: string };
@@ -177,7 +178,7 @@ export default function Storefront({
         const left = x.align === 'left'; const bottom = x.valign === 'bottom';
         return (
           <section className={`relative flex overflow-hidden ${bottom ? 'items-end' : 'items-center'}`} style={{ minHeight: h, background: safeColor(x.bg, 'var(--xs-primary)'), color: safeColor(x.textColor, '#fff') }}>
-            {img && /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+            {img && /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="" style={{ objectPosition: focusOf(img) }} className="absolute inset-0 h-full w-full object-cover" />}
             <div className="absolute inset-0" style={{ background: `rgba(0,0,0,${Number(x.overlay ?? 0) / 100})` }} />
             <div className={`xs-wrap relative w-full ${bottom ? 'pb-14 pt-24' : 'py-12'} ${left ? 'text-left' : 'text-center'}`}>
               {s(x.eyebrow) && <span className="xs-sub mb-3 block text-xs font-semibold uppercase tracking-[0.3em] opacity-80">{s(x.eyebrow)}</span>}
@@ -261,7 +262,7 @@ export default function Storefront({
           <section className="xs-wrap py-[var(--xs-sec-y,3rem)]">
             <div className={`grid items-center gap-8 md:grid-cols-2 ${x.imageSide === 'right' ? 'md:[&>*:first-child]:order-2' : ''}`}>
               <div className="aspect-[4/3] overflow-hidden" style={{ background: 'var(--xs-border)', borderRadius: theme.settings.cards.radius }}>
-                {img && /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="" className="h-full w-full object-cover" />}
+                {img && /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="" style={{ objectPosition: focusOf(img) }} className="h-full w-full object-cover" />}
               </div>
               <div>
                 <h2 className="xs-h2">{s(x.heading)}</h2>

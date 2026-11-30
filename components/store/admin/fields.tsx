@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Eye, EyeOff, GripVertical, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { FONTS } from '@/lib/store/theme';
+import { focusPoint, plainImage, withFocus } from '@/lib/store/focus';
 
 export const inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600';
 export const lbl = 'mb-1 block text-xs font-semibold text-slate-600';
@@ -65,7 +66,32 @@ export function ImageF({ label, value, onChange, owner }: { label: string; value
   }
   return (
     <Field label={label}>
-      {value && /* eslint-disable-next-line @next/next/no-img-element */ <img src={value} alt="" className="mb-2 h-24 w-full rounded-lg border border-slate-200 object-cover" />}
+      {value && (() => {
+        const fp = focusPoint(value) ?? { x: 50, y: 50 };
+        const pick = (e: MouseEvent<HTMLButtonElement>) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          onChange(withFocus(value, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100));
+        };
+        return (
+          <div className="mb-2">
+            <button type="button" onClick={pick} aria-label="Click the picture to choose the point that always stays visible" className="relative block w-full cursor-crosshair overflow-hidden rounded-lg border border-slate-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={plainImage(value)} alt="" className="block max-h-56 w-full object-contain" draggable={false} />
+              <span className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-600/70 shadow" style={{ left: `${fp.x}%`, top: `${fp.y}%` }} />
+            </button>
+            <p className="mt-1 text-[11px] text-slate-500">Click the most important part (a face, a product). It stays visible when the picture is cropped, especially on phones.</p>
+            <div className="mt-1 flex items-center gap-2">
+              {[['Wide', 'aspect-[16/9] w-20'], ['Square', 'aspect-square w-12'], ['Tall', 'aspect-[3/4] w-10']].map(([n, c]) => (
+                <span key={n} className="text-center text-[10px] text-slate-400">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={plainImage(value)} alt="" className={`${c} rounded border border-slate-200 object-cover`} style={{ objectPosition: `${fp.x}% ${fp.y}%` }} />{n}
+                </span>
+              ))}
+              {focusPoint(value) && <button type="button" onClick={() => onChange(plainImage(value))} className="ml-auto text-xs font-semibold text-blue-600 hover:underline">Reset to centre</button>}
+            </div>
+          </div>
+        );
+      })()}
       <div className="flex gap-2">
         <button type="button" onClick={() => ref.current?.click()} disabled={busy} className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50"><ImagePlus className="h-4 w-4" />{busy ? 'Uploading...' : value ? 'Change image' : 'Upload image'}</button>
         {value && <button type="button" onClick={() => onChange('')} className="rounded-lg border border-slate-300 px-3 text-sm text-red-600">Remove</button>}
