@@ -6,10 +6,11 @@ import { Bold, Eye, EyeOff, Italic, Link2, List, Plus, Trash2 } from 'lucide-rea
 import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
 import { Markdown } from '@/lib/store/markdown';
+import { cleanTemplates, type TemplateDef } from '@/lib/store/theme';
 import { AreaF, BoolF, SelectF, TextF } from './fields';
 import type { Biz } from './ThemesHome';
 
-type PageRow = { id: string; title: string; handle: string; body: string; template: 'default' | 'contact' | 'faq'; visible: boolean; publish_at: string | null; seo_title: string | null; seo_description: string | null };
+type PageRow = { id: string; title: string; handle: string; body: string; template: 'default' | 'contact' | 'faq'; visible: boolean; publish_at: string | null; seo_title: string | null; seo_description: string | null; layout?: string | null };
 const handleOf = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 const btn = 'rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500';
 const btn2 = 'rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50';
@@ -40,9 +41,17 @@ export default function PagesTab({ biz }: { biz: Biz }) {
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
 
+  const [layouts, setLayouts] = useState<TemplateDef[]>([]); // saved layouts made in the theme editor
+  const [layoutOk, setLayoutOk] = useState(false); // false until page_layouts.sql has been run
   const load = useCallback(async () => {
-    const { data } = await supabase.from('store_pages').select('id, title, handle, body, template, visible, publish_at, seo_title, seo_description').eq('business_id', biz.id).order('created_at');
-    setRows((data ?? []) as PageRow[]);
+    const cols = 'id, title, handle, body, template, visible, publish_at, seo_title, seo_description';
+    const first = await supabase.from('store_pages').select(`${cols}, layout`).eq('business_id', biz.id).order('created_at');
+    if (first.error) {
+      const { data } = await supabase.from('store_pages').select(cols).eq('business_id', biz.id).order('created_at');
+      setLayoutOk(false); setRows((data ?? []) as PageRow[]);
+    } else { setLayoutOk(true); setRows((first.data ?? []) as unknown as PageRow[]); }
+    const { data: th } = await supabase.from('store_themes').select('settings').eq('business_id', biz.id).eq('status', 'live').maybeSingle();
+    setLayouts(cleanTemplates((th?.settings as { templates?: unknown } | null)?.templates));
   }, [supabase, biz.id]);
   useEffect(() => { load(); }, [load]);
 
@@ -68,7 +77,7 @@ export default function PagesTab({ biz }: { biz: Biz }) {
     if (!title) return setMsg('Give the page a title.');
     if (!handle) return setMsg('The page address can only use letters and numbers.');
     setSaving(true); setMsg('');
-    const payload = { title, handle, body: edit.body, template: edit.template, visible: edit.visible, publish_at: edit.publish_at, seo_title: edit.seo_title || null, seo_description: edit.seo_description || null };
+    const payload = { title, handle, body: edit.body, template: edit.template, visible: edit.visible, publish_at: edit.publish_at, seo_title: edit.seo_title || null, seo_description: edit.seo_description || null, ...(layoutOk ? { layout: layouts.some((t) => t.id === edit.layout) ? edit.layout : null } : {}) };
     const { error } = isNew
       ? await supabase.from('store_pages').insert({ ...payload, business_id: biz.id })
       : await supabase.from('store_pages').update(payload).eq('id', edit.id);
@@ -102,6 +111,7 @@ export default function PagesTab({ biz }: { biz: Biz }) {
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <TextF label="Title" value={edit.title} onChange={(v) => setEdit({ ...edit, title: v, handle: isNew ? handleOf(v) : edit.handle })} />
           <SelectF label="Page type" value={edit.template} options={[['default', 'Normal page'], ['contact', 'Contact page (adds WhatsApp and Call buttons)'], ['faq', 'FAQ']]} onChange={(v) => setEdit({ ...edit, template: v })} />
+          {layoutOk && layouts.length > 0 && <SelectF label="Layout" value={layouts.some((t) => t.id === edit.layout) ? (edit.layout as string) : ''} options={[['', 'Default layout'], ...layouts.map((t) => [t.id, t.name] as [string, string])]} onChange={(v) => setEdit({ ...edit, layout: v || null })} />}
           <div className="mb-1 flex items-center gap-1">
             {[[Bold, () => wrap('**'), 'Bold'], [Italic, () => wrap('*'), 'Italic'], [List, () => wrap('- ', '', 'item'), 'List'], [Link2, () => wrap('[', '](https://)', 'link text'), 'Link']].map(([Ic, f, l], i) => {
               const I = Ic as typeof Bold;

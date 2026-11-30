@@ -44,6 +44,7 @@ export type ThemeSettings = {
   popovers: { radius: number; border: number; shadow: boolean };
   prices: { code: boolean };
   cards: { quickAdd: 'always' | 'hover'; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number };
+  templates: TemplateDef[]; // saved layouts for the info pages
   notFound: { heading: string; text: string; button: string; link: string; showCollections: boolean }; // the page shown for a wrong address
   seo: SeoSettings; // how product and collection pages are titled in search results
   css: string;
@@ -60,7 +61,24 @@ export const PAGE_ORDER: PageId[] = ['header', 'home', 'collection', 'product', 
 export const TEMPLATE_PAGES: { id: PageId; label: string }[] = [
   { id: 'home', label: 'Home page' }, { id: 'collection', label: 'Collection page' }, { id: 'product', label: 'Product page' }, { id: 'cart', label: 'Cart page' }, { id: 'page', label: 'Info pages' },
 ];
-export type Section = { id: string; type: SectionType; page: PageId; visible: boolean; s: Record<string, unknown> };
+// tpl: the custom layout (template) a section belongs to, for example a saved "Landing page" layout of the info pages. No tpl = the default layout.
+export type Section = { id: string; type: SectionType; page: PageId; visible: boolean; s: Record<string, unknown>; tpl?: string };
+export type TemplateDef = { id: string; name: string; base: 'page' };
+export const MAX_TEMPLATES = 12;
+export function cleanTemplates(raw: unknown): TemplateDef[] {
+  const out: TemplateDef[] = [];
+  if (!Array.isArray(raw)) return out;
+  for (const t of raw) {
+    if (!t || typeof t !== 'object') continue;
+    const o = t as Record<string, unknown>;
+    const id = typeof o.id === 'string' && /^[a-z0-9-]{1,24}$/.test(o.id) ? o.id : '';
+    const name = typeof o.name === 'string' ? o.name.trim().slice(0, 40) : '';
+    if (!id || !name || o.base !== 'page' || out.some((x) => x.id === id)) continue;
+    out.push({ id, name, base: 'page' });
+    if (out.length >= MAX_TEMPLATES) break;
+  }
+  return out;
+}
 export type ThemeData = { settings: ThemeSettings; sections: Section[] };
 
 export const FIXED_TOP: SectionType[] = ['announcement', 'header'];
@@ -122,6 +140,7 @@ export const defaultSettings: ThemeSettings = {
   popovers: { radius: 16, border: 1, shadow: true },
   prices: { code: false },
   cards: { quickAdd: 'always', quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2 },
+  templates: [],
   notFound: { heading: 'Page not found', text: 'The page you are looking for does not exist or may have moved.', button: 'Continue shopping', link: '', showCollections: true },
   seo: { ...DEFAULT_SEO },
   css: '',
@@ -290,6 +309,7 @@ function readSettings(raw: unknown): ThemeSettings {
     popovers: { radius: num(r.popovers?.radius, 0, 40, d.popovers.radius), border: num(r.popovers?.border, 0, 4, d.popovers.border), shadow: bool(r.popovers?.shadow, d.popovers.shadow) },
     prices: { code: bool(r.prices?.code, d.prices.code) },
     cards: { quickAdd: oneOf(r.cards?.quickAdd, ['always', 'hover'] as const, d.cards.quickAdd), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)) },
+    templates: cleanTemplates(r.templates),
     notFound: { heading: str(r.notFound?.heading, d.notFound.heading, 80), text: str(r.notFound?.text, d.notFound.text, 300), button: str(r.notFound?.button, d.notFound.button, 40), link: typeof r.notFound?.link === 'string' ? r.notFound.link.trim().slice(0, 300) : d.notFound.link, showCollections: typeof r.notFound?.showCollections === 'boolean' ? r.notFound.showCollections : d.notFound.showCollections },
     seo: { collectionTitle: str(r.seo?.collectionTitle, DEFAULT_SEO.collectionTitle, 120), collectionDesc: str(r.seo?.collectionDesc, DEFAULT_SEO.collectionDesc, 240), productTitle: str(r.seo?.productTitle, DEFAULT_SEO.productTitle, 120), productDesc: str(r.seo?.productDesc, DEFAULT_SEO.productDesc, 240) },
     css: sanitizeCss(str(r.css, '', 8000)),
@@ -327,7 +347,8 @@ function cleanBlocks(v: unknown): Record<string, string>[] {
   return out;
 }
 
-function readSections(raw: unknown): Section[] {
+function readSections(raw: unknown, templates: TemplateDef[] = []): Section[] {
+  const tplIds = new Set(templates.map((t) => t.id));
   const types = Object.keys(defaultSectionSettings) as SectionType[];
   const list: Section[] = [];
   const seen = new Set<string>();
@@ -339,7 +360,9 @@ function readSections(raw: unknown): Section[] {
       if (type === 'announcement' || type === 'header') page = 'header';
       else if (type === 'footer') page = 'footer';
       else if (type === 'main' && !['collection', 'product', 'cart', 'page'].includes(page)) continue;
-      if (SINGLE.includes(type) && list.some((s) => s.type === type && (type !== 'main' || s.page === page))) continue;
+      // a section can belong to a saved layout of the info pages; anywhere else the mark is ignored
+      const tpl = typeof x.tpl === 'string' && tplIds.has(x.tpl) && page === 'page' && type !== 'announcement' && type !== 'header' && type !== 'footer' ? x.tpl : undefined;
+      if (SINGLE.includes(type) && list.some((s) => s.type === type && (type !== 'main' || (s.page === page && s.tpl === tpl)))) continue;
       let id = typeof x.id === 'string' && /^[a-z0-9]{1,40}$/i.test(x.id) ? x.id : newId();
       if (seen.has(id)) id = newId();
       seen.add(id);
@@ -367,7 +390,7 @@ function readSections(raw: unknown): Section[] {
       s._mfs = oneOf(given._mfs, ['', 'small', 'large'] as const, '');
       s._malign = oneOf(given._malign, ['', 'left', 'center', 'right'] as const, '');
       for (const k of ['_from', '_until']) s[k] = typeof given[k] === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(given[k] as string) && !Number.isNaN(Date.parse(`${given[k]}:00+01:00`)) ? given[k] : ''; // section schedule, see schedule.ts
-      list.push({ id, type, page, visible: type === 'main' ? true : x.visible !== false, s });
+      list.push({ id, type, page, visible: type === 'main' ? true : x.visible !== false, s, ...(tpl ? { tpl } : {}) });
     }
   }
   // the parts every store needs always exist
@@ -375,16 +398,22 @@ function readSections(raw: unknown): Section[] {
   if (!list.some((s) => s.type === 'header')) list.splice(1, 0, newSection('header'));
   if (!list.some((s) => s.type === 'footer')) list.push(newSection('footer'));
   for (const pg of ['collection', 'product', 'cart', 'page'] as PageId[]) {
-    if (!list.some((s) => s.type === 'main' && s.page === pg)) list.push(newSection('main', {}, pg));
+    if (!list.some((s) => s.type === 'main' && s.page === pg && !s.tpl)) list.push(newSection('main', {}, pg));
   }
-  // one list, always in the same order: header group, each page, footer group
-  return PAGE_ORDER.flatMap((pg) => list.filter((s) => s.page === pg));
+  // every saved layout of the info pages has its own locked page-content part
+  for (const t of templates) {
+    if (!list.some((s) => s.type === 'main' && s.page === 'page' && s.tpl === t.id)) list.push({ ...newSection('main', {}, 'page'), tpl: t.id });
+  }
+  // one list, always in the same order: header group, each page (default layout first, then each saved layout), footer group
+  const layouts = ['', ...templates.map((t) => t.id)];
+  return PAGE_ORDER.flatMap((pg) => layouts.flatMap((id) => list.filter((s) => s.page === pg && (s.tpl ?? '') === id)));
 }
 
 export function readTheme(row: { settings?: unknown; sections?: unknown; template?: string } | null | undefined): ThemeData {
   if (!row) return freshTheme('blank');
   const sectionsRaw = Array.isArray(row.sections) && row.sections.length > 0 ? row.sections : freshTheme(row.template ?? 'blank').sections;
-  return { settings: readSettings(row.settings), sections: readSections(sectionsRaw) };
+  const settings = readSettings(row.settings);
+  return { settings, sections: readSections(sectionsRaw, settings.templates) };
 }
 
 // ---------- CSS ----------

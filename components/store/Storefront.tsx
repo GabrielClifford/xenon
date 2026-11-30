@@ -30,9 +30,9 @@ const s = (v: unknown) => (typeof v === 'string' ? v : '');
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]).filter((it) => !(it && typeof it === 'object' && (it as Record<string, unknown>)._hide === '1') ) : []);
 
 export default function Storefront({
-  theme, info, products, shop, pages = [], policies = [], storefronts = [], trusted = [], preview = false, mode = 'home', template, collections = [], wide = false, editor = false, engine = true, children,
+  theme, info, products, shop, pages = [], policies = [], storefronts = [], trusted = [], preview = false, mode = 'home', template, templateId = '', collections = [], wide = false, editor = false, engine = true, children,
 }: {
-  template?: PageId | 'checkout'; collections?: StoreCollection[]; wide?: boolean; editor?: boolean; engine?: boolean;
+  template?: PageId | 'checkout'; templateId?: string; collections?: StoreCollection[]; wide?: boolean; editor?: boolean; engine?: boolean;
   theme: ThemeData; info: StoreInfo; products: SiteProduct[]; shop?: Shop; pages?: PageLink[];
   policies?: { label: string; href: string }[]; storefronts?: { name: string; address: string }[]; trusted?: string[];
   preview?: boolean; mode?: 'home' | 'page'; children?: React.ReactNode;
@@ -556,7 +556,7 @@ export default function Storefront({
   const cartHref = !editor && theme.settings.cart.type === 'page' ? `/b/${info.slug}/cart` : undefined;
   const tpl = (template ?? (mode === 'home' ? 'home' : 'page')) as PageId; // 'checkout' has no sections of its own, only the header and footer
   // header group + this page + footer group; the chat button follows the customer on every page
-  const tplSecs = theme.sections.filter((sec) => sec.visible && (preview || editor || isShown(sec.s, now)) && (sec.page === 'header' || sec.page === 'footer' || sec.page === tpl || sec.type === 'floatchat'));
+  const tplSecs = theme.sections.filter((sec) => sec.visible && (preview || editor || isShown(sec.s, now)) && (sec.page === 'header' || sec.page === 'footer' || (sec.page === tpl && (sec.tpl ?? '') === templateId) || sec.type === 'floatchat'));
   const headerLinks = readMenu(hdr?.s.links);
   const closeSearch = () => { setSearchOpen(false); };
   return (

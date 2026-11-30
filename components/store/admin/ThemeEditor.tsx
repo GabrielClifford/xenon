@@ -5,11 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, EyeOff, GripVertical, History, Lock, Monitor, MousePointerClick, Redo2, Smartphone, Trash2, Undo2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
-import { ADDABLE, GROUP_ADDABLE, PAGE_ORDER, SINGLE, TEMPLATE_PAGES, newId, newSection, readTheme, sectionLabel, type PageId, type Section, type SectionType, type ThemeData, type ThemeSettings } from '@/lib/store/theme';
+import { ADDABLE, GROUP_ADDABLE, MAX_TEMPLATES, PAGE_ORDER, SINGLE, TEMPLATE_PAGES, newId, newSection, readTheme, sectionLabel, type PageId, type Section, type SectionType, type ThemeData, type ThemeSettings } from '@/lib/store/theme';
 import AddSection from './AddSection';
 import { cleanLabel, summarize, trimHistory } from '@/lib/store/versions';
 import { MAX_PROMPT } from '@/lib/store/ai';
 import { scheduleNote } from '@/lib/store/schedule';
+import { copySections, templateId } from '@/lib/store/templates';
 import { canSave, cleanName, instantiate, readLibrary, toLibraryRow, type LibraryItem } from '@/lib/store/library';
 import SectionForm from './SectionForm';
 import SettingsPanel from './SettingsPanel';
@@ -37,6 +38,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   interactRef.current = interact;
   const [sel, setSel] = useState<string | null>(null);
   const [tpl, setTpl] = useState<PageId>('home');
+  const [tplId, setTplId] = useState(''); // which saved layout of the info pages is open ('' = the default layout)
   const [drag, setDrag] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [cols, setCols] = useState<{ id: string; title: string; handle?: string }[]>([]);
@@ -90,14 +92,14 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     })();
   }, [supabase, themeId, businessId]);
 
-  const post = useCallback((t: ThemeData) => { frame.current?.contentWindow?.postMessage({ xenon: 'theme', theme: t, template: tpl }, window.location.origin); }, [tpl]);
+  const post = useCallback((t: ThemeData) => { frame.current?.contentWindow?.postMessage({ xenon: 'theme', theme: t, template: tpl, templateId: tpl === 'page' ? tplId : '' }, window.location.origin); }, [tpl, tplId]);
   useEffect(() => { frame.current?.contentWindow?.postMessage({ xenon: 'mode', interact }, window.location.origin); }, [interact]);
   useEffect(() => { if (data && ready.current) post(viewing ? readTheme({ settings: viewing.settings, sections: viewing.sections }) : data); }, [data, post, viewing]);
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       if (e.data?.xenon === 'ready') { ready.current = true; if (data) post(data); frame.current?.contentWindow?.postMessage({ xenon: 'mode', interact: interactRef.current }, window.location.origin); }
-      if (e.data?.xenon === 'page' && ['home', 'collection', 'product', 'cart', 'page'].includes(e.data.template)) { setTpl(e.data.template as PageId); setSel(null); }
+      if (e.data?.xenon === 'page' && ['home', 'collection', 'product', 'cart', 'page'].includes(e.data.template)) { setTpl(e.data.template as PageId); setTplId(''); setSel(null); }
       if (e.data?.xenon === 'select' && typeof e.data.id === 'string') { setSel(e.data.id); setTab('sections'); setView('edit'); }
     };
     window.addEventListener('message', on);
@@ -205,8 +207,11 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const secs = data.sections;
   const idx = (id: string) => secs.findIndex((s) => s.id === id);
   const current = secs.find((s) => s.id === sel) ?? null;
-  const rebuild = (d: ThemeData, pg: PageId, list: Section[]) => { d.sections = PAGE_ORDER.flatMap((p) => (p === pg ? list : d.sections.filter((x) => x.page === p))); };
-  const inGroup = (d: ThemeData, pg: PageId) => d.sections.filter((x) => x.page === pg);
+  // the sections shown for a page: for the info pages only those of the open layout
+  const shown = (x: Section, pg: PageId) => x.page === pg && (pg !== 'page' || (x.tpl ?? '') === tplId);
+  const rebuild = (d: ThemeData, pg: PageId, list: Section[]) => { d.sections = PAGE_ORDER.flatMap((p) => (p === pg ? [...d.sections.filter((x) => x.page === p && !shown(x, p)), ...list] : d.sections.filter((x) => x.page === p))); };
+  const inGroup = (d: ThemeData, pg: PageId) => d.sections.filter((x) => shown(x, pg));
+  const stamp = (x: Section, pg: PageId) => { if (pg === 'page' && tplId) x.tpl = tplId; return x; };
 
   const move = (id: string, dir: -1 | 1) => change((d) => {
     const s = d.sections.find((x) => x.id === id); if (!s) return;
@@ -232,7 +237,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     setSel(copyId);
   };
   const add = (type: SectionType, pg: PageId) => {
-    const s = newSection(type, {}, pg);
+    const s = stamp(newSection(type, {}, pg), pg);
     change((d) => {
       const g = inGroup(d, pg);
       const at = pg === 'footer' ? g.findIndex((x) => x.type === 'footer') : g.length;
@@ -256,6 +261,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     setLib((l) => l.filter((x) => x.id !== id));
   };
   const insertSection = (s: Section, pg: PageId) => {
+    stamp(s, pg);
     change((d) => {
       const g = inGroup(d, pg);
       const at = pg === 'footer' ? g.findIndex((x) => x.type === 'footer') : g.length;
@@ -285,7 +291,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     } catch (e) { setAiErr(e instanceof Error ? e.message : 'The AI request failed.'); }
     setAiBusy(false);
   };
-  const addableFor = (pg: PageId): SectionType[] => (pg === 'header' ? GROUP_ADDABLE.header : pg === 'footer' ? GROUP_ADDABLE.footer : ADDABLE).filter((t) => !SINGLE.includes(t) || !secs.some((s) => s.type === t));
+  const addableFor = (pg: PageId): SectionType[] => (pg === 'header' ? GROUP_ADDABLE.header : pg === 'footer' ? GROUP_ADDABLE.footer : ADDABLE).filter((t) => (pg === 'page' && tplId ? !SINGLE.includes(t) : !SINGLE.includes(t) || !secs.some((s) => s.type === t)));
   const pick = (id: string) => { setSel(id); frame.current?.contentWindow?.postMessage({ xenon: 'focus', focus: id }, window.location.origin); };
 
   const row = (s: Section) => {
@@ -311,11 +317,40 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     <div key={pg} className="space-y-1.5">
       <p className="pt-3 text-xs font-bold uppercase tracking-wide text-slate-500">{title}</p>
       {hint && <p className="text-[11px] text-slate-400">{hint}</p>}
-      {secs.filter((s) => s.page === pg).map(row)}
+      {secs.filter((s) => shown(s, pg)).map(row)}
       <AddSection key={`${pg}-add`} types={addableFor(pg)} onPick={(t) => add(t, pg)} saved={lib} onPickSaved={(id) => addFromLib(id, pg)} onDeleteSaved={deleteFromLib} />
     </div>
   );
-  const changeTpl = (v: PageId) => { setTpl(v); setSel(null); };
+  const changeTpl = (v: string) => { const [pg, id = ''] = v.split('|'); setTpl(pg as PageId); setTplId(id); setSel(null); };
+  const layouts = data.settings.templates;
+  const openLayout = layouts.find((t) => t.id === tplId);
+  const newLayout = () => {
+    if (layouts.length >= MAX_TEMPLATES) { setMsg(`You can keep up to ${MAX_TEMPLATES} layouts.`); return; }
+    const nm = window.prompt('Name this layout, for example Landing page or Size guide')?.trim().slice(0, 40);
+    if (!nm) return;
+    const copy = window.confirm('Start with a copy of the sections of the layout you are looking at?\n\nOK = copy them. Cancel = start empty.');
+    const id = templateId(nm, layouts.map((t) => t.id));
+    change((d) => {
+      const extra = copy ? copySections(d.sections, tplId, id, newId) : [];
+      d.settings.templates = [...d.settings.templates, { id, name: nm, base: 'page' }];
+      const main = { ...newSection('main', {}, 'page'), tpl: id };
+      d.sections = PAGE_ORDER.flatMap((p) => (p === 'page' ? [...d.sections.filter((x) => x.page === 'page'), main, ...extra] : d.sections.filter((x) => x.page === p)));
+    });
+    setTpl('page'); setTplId(id); setSel(null);
+    setMsg(`Layout "${nm}" created. In Pages, choose it for any page.`);
+  };
+  const renameLayout = () => {
+    if (!openLayout) return;
+    const nm = window.prompt('Layout name', openLayout.name)?.trim().slice(0, 40);
+    if (nm) change((d) => { const t = d.settings.templates.find((x) => x.id === openLayout.id); if (t) t.name = nm; });
+  };
+  const deleteLayout = () => {
+    if (!openLayout) return;
+    if (!window.confirm(`Delete the layout "${openLayout.name}" and its sections? Pages that use it will show the default layout instead.`)) return;
+    const gone = openLayout.id;
+    change((d) => { d.settings.templates = d.settings.templates.filter((t) => t.id !== gone); d.sections = d.sections.filter((x) => x.tpl !== gone); });
+    setTplId(''); setSel(null);
+  };
 
   return (
     <div className="-mx-1 flex h-[calc(100vh-7rem)] min-h-[560px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -403,10 +438,20 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
                 </div>
                 <label className="block">
                   <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">Page you are editing</span>
-                  <select className={inp} value={tpl} onChange={(e) => changeTpl(e.target.value as PageId)}>{TEMPLATE_PAGES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+                  <select className={inp} value={tpl === 'page' && tplId ? `page|${tplId}` : tpl} onChange={(e) => changeTpl(e.target.value)}>{TEMPLATE_PAGES.flatMap((p) => [<option key={p.id} value={p.id}>{p.label}</option>, ...(p.id === 'page' ? layouts.map((t) => <option key={t.id} value={`page|${t.id}`}>{`   ${t.name} (layout)`}</option>) : [])])}</select>
                 </label>
+                {tpl === 'page' && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <button type="button" onClick={newLayout} className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-700">New layout</button>
+                    {openLayout && <>
+                      <button type="button" onClick={renameLayout} className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-700">Rename</button>
+                      <button type="button" onClick={deleteLayout} className="rounded-lg border border-red-200 px-2.5 py-1.5 font-semibold text-red-600">Delete</button>
+                    </>}
+                    <span className="text-slate-400">{openLayout ? 'In Pages, choose this layout for any page.' : 'Layouts let different info pages look different.'}</span>
+                  </div>
+                )}
                 {group('header', 'Header', 'Shown at the top of every page')}
-                {group(tpl, TEMPLATE_PAGES.find((p) => p.id === tpl)?.label ?? 'Page', tpl === 'home' ? 'Add the sections of your home page. It starts empty.' : 'The locked part fills itself in. Add sections above or below it, drag to reorder.')}
+                {group(tpl, openLayout && tpl === 'page' ? `Layout: ${openLayout.name}` : TEMPLATE_PAGES.find((p) => p.id === tpl)?.label ?? 'Page', tpl === 'home' ? 'Add the sections of your home page. It starts empty.' : 'The locked part fills itself in. Add sections above or below it, drag to reorder.')}
                 {group('footer', 'Footer', 'Shown at the bottom of every page')}
               </div>
             )}

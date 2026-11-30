@@ -24,6 +24,7 @@ export default function StorePreview() {
   // which page the preview shows; in Interact mode the store's own links change it
   const [route, setRoute] = useState<{ tpl: PageId; handle: string }>({ tpl: 'home', handle: '' });
   const tpl = route.tpl;
+  const [tplId, setTplId] = useState(''); // the saved info-page layout being edited
   const [shop, setShop] = useState<Shop | undefined>(undefined);
   const [interact, setInteract] = useState(false);
   const [note, setNote] = useState('');
@@ -60,10 +61,11 @@ export default function StorePreview() {
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const d = e.data as { xenon?: string; theme?: ThemeData; focus?: string; template?: PageId; interact?: boolean };
+      const d = e.data as { xenon?: string; theme?: ThemeData; focus?: string; template?: PageId; templateId?: string; interact?: boolean };
       if (d?.xenon === 'mode') setInteract(d.interact === true);
       if (d?.xenon === 'theme' && d.theme) {
         if (d.template) { const t = ['home', 'collection', 'product', 'cart', 'page'].includes(d.template) ? d.template : 'home'; setRoute((r) => (r.tpl === t ? r : { tpl: t, handle: '' })); }
+        setTplId(typeof d.templateId === 'string' ? d.templateId : '');
         setTheme(readTheme({ settings: d.theme.settings, sections: d.theme.sections }));
       }
       if (d?.xenon === 'focus' && d.focus) document.querySelector(`[data-sid="${CSS.escape(d.focus)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -121,7 +123,7 @@ export default function StorePreview() {
     : null;
   return (
     <>
-      <Storefront theme={theme} info={info} products={products} collections={collections} pages={pages} shop={interact ? shop : undefined} template={tpl} preview={!interact} editor>{main}</Storefront>
+      <Storefront theme={theme} info={info} products={products} collections={collections} pages={pages} shop={interact ? shop : undefined} template={tpl} templateId={tpl === 'page' ? tplId : ''} preview={!interact} editor>{main}</Storefront>
       {interact && <div className={`pointer-events-none fixed bottom-3 left-1/2 z-[80] -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-lg transition-opacity duration-500 ${note || hint ? 'opacity-100' : 'opacity-0'}`} role="status" aria-live="polite">{note || 'Test mode: try the cart. Orders cannot be placed here.'}</div>}
     </>
   );
