@@ -62,7 +62,7 @@ export const TEMPLATE_PAGES: { id: PageId; label: string }[] = [
   { id: 'home', label: 'Home page' }, { id: 'collection', label: 'Collection page' }, { id: 'product', label: 'Product page' }, { id: 'cart', label: 'Cart page' }, { id: 'page', label: 'Info pages' },
 ];
 // tpl: the custom layout (template) a section belongs to, for example a saved "Landing page" layout of the info pages. No tpl = the default layout.
-export type Section = { id: string; type: SectionType; page: PageId; visible: boolean; s: Record<string, unknown>; tpl?: string };
+export type Section = { id: string; type: SectionType; page: PageId; visible: boolean; s: Record<string, unknown>; tpl?: string; lib?: string };
 export type TemplateBase = 'page' | 'product';
 export const TEMPLATE_BASES: TemplateBase[] = ['page', 'product'];
 export type TemplateDef = { id: string; name: string; base: TemplateBase };
@@ -392,7 +392,9 @@ function readSections(raw: unknown, templates: TemplateDef[] = []): Section[] {
       s._mfs = oneOf(given._mfs, ['', 'small', 'large'] as const, '');
       s._malign = oneOf(given._malign, ['', 'left', 'center', 'right'] as const, '');
       for (const k of ['_from', '_until']) s[k] = typeof given[k] === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(given[k] as string) && !Number.isNaN(Date.parse(`${given[k]}:00+01:00`)) ? given[k] : ''; // section schedule, see schedule.ts
-      list.push({ id, type, page, visible: type === 'main' ? true : x.visible !== false, s, ...(tpl ? { tpl } : {}) });
+      // lib: the saved section (My sections) this one is linked to, so it can be updated together with the others
+      const lib = typeof x.lib === 'string' && /^[0-9a-f-]{36}$/i.test(x.lib) ? x.lib : undefined;
+      list.push({ id, type, page, visible: type === 'main' ? true : x.visible !== false, s, ...(tpl ? { tpl } : {}), ...(lib ? { lib } : {}) });
     }
   }
   // the parts every store needs always exist

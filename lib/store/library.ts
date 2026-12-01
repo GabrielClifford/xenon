@@ -32,3 +32,25 @@ export function instantiate(item: LibraryItem, page: PageId): Section | null {
   const t = readTheme({ settings: {}, sections: [{ id, type: item.type, page, visible: true, s: item.settings }] });
   return t.sections.find((s) => s.id === id) ?? null;
 }
+
+// ---- linked sections: a section added from My sections stays linked, so a change can be sent to all copies ----
+// the schedule belongs to each place the section is used, so it is never copied between them
+const OWN_KEYS = ['_from', '_until'];
+
+const stable = (o: Record<string, unknown>) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+const without = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => !OWN_KEYS.includes(k)));
+
+// the saved version, cleaned the same way as any section, with this section's own schedule kept
+export function applyLibrary(sec: Section, item: LibraryItem): Record<string, unknown> {
+  const fresh = instantiate(item, sec.page)?.s ?? sec.s;
+  const own = Object.fromEntries(OWN_KEYS.filter((k) => k in sec.s).map((k) => [k, sec.s[k]]));
+  return { ...without(fresh), ...own };
+}
+
+export function differsFromLibrary(sec: Section, item: LibraryItem | undefined): boolean {
+  if (!item || item.type !== sec.type) return false;
+  const saved = instantiate(item, sec.page)?.s;
+  return !!saved && stable(without(saved)) !== stable(without(sec.s));
+}
+
+export const linkedItem = (sec: Section, lib: LibraryItem[]) => (sec.lib ? lib.find((x) => x.id === sec.lib && x.type === sec.type) : undefined);

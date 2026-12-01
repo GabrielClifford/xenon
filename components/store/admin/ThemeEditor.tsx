@@ -12,7 +12,7 @@ import { MAX_PROMPT } from '@/lib/store/ai';
 import { scheduleNote } from '@/lib/store/schedule';
 import { copySections, templateId } from '@/lib/store/templates';
 import LayoutProducts from './LayoutProducts';
-import { canSave, cleanName, instantiate, readLibrary, toLibraryRow, type LibraryItem } from '@/lib/store/library';
+import { applyLibrary, canSave, cleanName, differsFromLibrary, instantiate, linkedItem, readLibrary, toLibraryRow, type LibraryItem } from '@/lib/store/library';
 import SectionForm from './SectionForm';
 import SettingsPanel from './SettingsPanel';
 import { inp } from './fields';
@@ -255,7 +255,30 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
     const { data, error } = await supabase.from('store_saved_sections').insert(toLibraryRow(sec, cleanName(libName, sectionLabel(sec)), businessId)).select('id, name, type, settings').single();
     setLibBusy(false);
     if (error || !data) { setMsg(error ? `Could not save to your library: ${error.message}` : 'Could not save to your library.'); return; }
-    setLib((l) => [...readLibrary([data]), ...l]); setLibName(''); setMsg('Saved to your library. Find it under Add section, My saved sections.');
+    setLib((l) => [...readLibrary([data]), ...l]); setLibName('');
+    change((d) => { const s = d.sections.find((x) => x.id === sec.id); if (s) s.lib = (data as { id: string }).id; }); // this section is now linked to the saved one
+    setMsg('Saved to your library. This section is now linked to it. Find it under Add section, My saved sections.');
+  };
+  // send this section's settings to the saved version and to every other linked section in this theme
+  const updateEverywhere = async (sec: Section) => {
+    const item = linkedItem(sec, lib); if (!item || libBusy) return;
+    setLibBusy(true);
+    const settings = toLibraryRow(sec, item.name, businessId).settings;
+    const { error } = await supabase.from('store_saved_sections').update({ settings }).eq('id', item.id);
+    setLibBusy(false);
+    if (error) { setMsg(`Could not update the saved section: ${error.message}`); return; }
+    const next: LibraryItem = { ...item, settings };
+    setLib((l) => l.map((x) => (x.id === item.id ? next : x)));
+    let n = 0;
+    change((d) => { for (const x of d.sections) if (x.lib === item.id && x.id !== sec.id && x.type === item.type) { x.s = applyLibrary(x, next); n++; } });
+    setMsg(n > 0 ? `Updated the saved section and ${n} other section${n === 1 ? '' : 's'} in this theme. Press Save to publish. Other themes show an update banner when you open them.` : 'Updated the saved section. Other themes show an update banner when you open them.');
+  };
+  const useSaved = (sec: Section) => { const item = linkedItem(sec, lib); if (item) change((d) => { const x = d.sections.find((y) => y.id === sec.id); if (x) x.s = applyLibrary(x, item); }); };
+  const unlink = (sec: Section) => change((d) => { const x = d.sections.find((y) => y.id === sec.id); if (x) delete x.lib; });
+  const stale = data ? data.sections.filter((x) => differsFromLibrary(x, linkedItem(x, lib))) : [];
+  const syncAll = () => {
+    if (!window.confirm(`Replace the settings of ${stale.length} linked section${stale.length === 1 ? '' : 's'} with the saved version${stale.length === 1 ? '' : 's'}? Your changes to those sections here are lost (you can undo).`)) return;
+    change((d) => { for (const x of d.sections) { const it = linkedItem(x, lib); if (it && differsFromLibrary(x, it)) x.s = applyLibrary(x, it); } });
   };
   const deleteFromLib = async (id: string) => {
     const it = lib.find((x) => x.id === id); if (!it) return;
@@ -277,6 +300,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
   const addFromLib = (id: string, pg: PageId) => {
     const it = lib.find((x) => x.id === id); if (!it) return;
     const s = instantiate(it, pg); if (!s) { setMsg('That saved section could not be added.'); return; }
+    s.lib = it.id; // stays linked to the saved section
     insertSection(s, pg);
   };
   const generateAi = async () => {
@@ -306,6 +330,7 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
         <GripVertical className="hidden h-4 w-4 shrink-0 cursor-grab text-slate-300 sm:block" aria-hidden />
         <button className="flex-1 truncate px-1 py-1.5 text-left text-sm font-medium text-slate-800" onClick={() => pick(s.id)}>
           <span className={s.visible ? '' : 'text-slate-400 line-through'}>{sectionLabel(s)}</span>
+          {differsFromLibrary(s, linkedItem(s, lib)) && <span className="block text-[11px] font-normal text-amber-600">Differs from saved section</span>}
           {scheduleNote(s.s, Date.now()) && <span className="block text-[11px] font-normal text-violet-600">{scheduleNote(s.s, Date.now())}</span>}
         </button>
         <button onClick={() => move(s.id, -1)} className="p-1.5 text-slate-500" aria-label="Move up"><ArrowUp className="h-4 w-4" /></button>
@@ -436,6 +461,12 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
             )}
             {tab === 'sections' && !current && (
               <div className="p-4">
+                {stale.length > 0 && (
+                  <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                    <p>{stale.length} linked section{stale.length === 1 ? '' : 's'} in this theme differ{stale.length === 1 ? 's' : ''} from the saved version{stale.length === 1 ? '' : 's'} in your library.</p>
+                    <button onClick={syncAll} className="mt-2 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white">Update them to the saved version</button>
+                  </div>
+                )}
                 <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50 p-3">
                   <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-violet-700"><Sparkles className="h-3.5 w-3.5" />Create with AI</p>
                   <textarea value={aiText} onChange={(e) => setAiText(e.target.value.slice(0, MAX_PROMPT))} rows={3} placeholder="Describe a section, e.g. a premium hero for my watch store, dark background, gold heading" aria-label="Describe the section you want" className="mt-2 w-full rounded-lg border border-violet-200 bg-white p-2 text-sm" />
@@ -471,7 +502,22 @@ export default function ThemeEditor({ themeId, businessId, onBack }: { themeId: 
                 <button onClick={() => setSel(null)} className="mb-3 flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeft className="h-4 w-4" />All sections</button>
                 <p className="mb-3 text-base font-bold text-slate-900">{sectionLabel(current)}</p>
                 <SectionForm sec={current} collections={cols} productOpts={prods} owner={{ userId, businessId }} set={(k, v) => change((d) => { const s = d.sections.find((x) => x.id === current.id); if (s) s.s[k] = v; })} />
-                {canSave(current.type) && (
+                {linkedItem(current, lib) && (() => {
+                  const it = linkedItem(current, lib)!; const diff = differsFromLibrary(current, it);
+                  const others = data.sections.filter((x) => x.lib === it.id && x.id !== current.id).length;
+                  return (
+                    <div className="mt-6 rounded-xl border border-violet-200 bg-violet-50 p-3">
+                      <p className="text-xs font-bold uppercase tracking-wide text-violet-700">Linked to &ldquo;{it.name}&rdquo;</p>
+                      <p className="mb-2 mt-1 text-xs text-slate-600">{diff ? 'You changed this section. Send the change to the saved version and every other copy, or go back to the saved version.' : 'Same as the saved version.'} {others > 0 ? `${others} other linked section${others === 1 ? '' : 's'} in this theme.` : ''}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {diff && <button onClick={() => updateEverywhere(current)} disabled={libBusy} className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{libBusy ? 'Updating...' : 'Update everywhere'}</button>}
+                        {diff && <button onClick={() => useSaved(current)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Use saved version</button>}
+                        <button onClick={() => unlink(current)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Unlink</button>
+                      </div>
+                    </div>
+                  );
+                })()}
+                {canSave(current.type) && !linkedItem(current, lib) && (
                   <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <p className="text-xs font-bold uppercase tracking-wide text-slate-500">My sections</p>
                     {libErr ? <p className="mt-1 text-xs text-amber-700">{libErr}</p> : <>
