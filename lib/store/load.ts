@@ -32,6 +32,13 @@ export async function loadCollections(supabase: ReturnType<typeof anon>, busines
   return buildCollections(rows as Record<string, unknown>[], (mem ?? []) as { collection_id: string; product_id: string; position?: number | null }[], products);
 }
 
+// the info pages for links and the sitemap; pages marked "hide from Google" are flagged (needs seo_pages.sql, otherwise none are)
+async function loadPageList(supabase: ReturnType<typeof anon>, businessId: string) {
+  const full = await supabase.from('store_pages').select('title, handle, noindex').eq('business_id', businessId).order('title');
+  if (!full.error) return { data: full.data as { title: string; handle: string; noindex?: boolean | null }[] };
+  return supabase.from('store_pages').select('title, handle').eq('business_id', businessId).order('title');
+}
+
 // everything a public store page needs, in one place
 export async function loadStore(slug: string, withProducts: boolean) {
   const supabase = anon();
@@ -41,7 +48,7 @@ export async function loadStore(slug: string, withProducts: boolean) {
   await supabase.rpc('xenon_store_apply_scheduled', { p_business: b.id });
   const [{ data: row }, { data: pageRows }, products] = await Promise.all([
     supabase.from('store_themes').select('settings, sections, template').eq('business_id', b.id).eq('status', 'live').maybeSingle(),
-    supabase.from('store_pages').select('title, handle').eq('business_id', b.id).order('title'),
+    loadPageList(supabase, b.id),
     withProducts ? loadProducts(supabase, b.id) : Promise.resolve([] as SiteProduct[]),
   ]);
   const collections = withProducts ? await loadCollections(supabase, b.id, products) : [];
@@ -54,7 +61,7 @@ export async function loadStore(slug: string, withProducts: boolean) {
     b, theme, shop, privacy, privacyHref, policies, storefronts,
     prefs: readPrefs(b.store_prefs),
     products, collections, allCollection: allCollection(products),
-    pages: (pageRows ?? []) as { title: string; handle: string }[],
+    pages: (pageRows ?? []) as { title: string; handle: string; noindex?: boolean | null }[],
     info: { name: b.name as string, slug: b.slug as string, phone: (b.phone ?? undefined) as string | undefined, about: (b.about ?? '') as string, photoUrl: (b.photo_url ?? undefined) as string | undefined, logo: readPrefs(b.store_prefs).logo || undefined },
   };
 }

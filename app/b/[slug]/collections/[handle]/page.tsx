@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return {
     title: collectionListing(c, d.b.name, d.theme.settings.seo).title,
     description: collectionListing(c, d.b.name, d.theme.settings.seo).description,
-    robots: d.prefs.noindex || d.prefs.private ? { index: false, follow: false } : undefined,
-    openGraph: { title: collectionListing(c, d.b.name, d.theme.settings.seo).title, description: collectionListing(c, d.b.name, d.theme.settings.seo).description, images: c.image ? [c.image] : undefined },
+    robots: d.prefs.noindex || d.prefs.private || c.noindex ? { index: false, follow: false } : undefined,
+    openGraph: { title: collectionListing(c, d.b.name, d.theme.settings.seo).title, description: collectionListing(c, d.b.name, d.theme.settings.seo).description, images: c.socialImage || c.image ? [c.socialImage || c.image] : undefined },
   };
 }
 

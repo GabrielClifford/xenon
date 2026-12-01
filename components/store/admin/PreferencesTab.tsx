@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { AreaF, BoolF, Field, ImageF, TextF, inp } from './fields';
+import CollectionSeo from './CollectionSeo';
 import { readPrefs } from '@/lib/store/prefs';
 import type { Biz } from './ThemesHome';
 import Subscribers from './Subscribers';
@@ -95,6 +96,12 @@ export default function PreferencesTab({ biz, onSaved }: { biz: Biz; onSaved: ()
         <h2 className="font-semibold text-slate-900">Trusted websites</h2>
         <p className="mb-3 text-sm text-slate-500">Links to other websites in your pages show a &quot;you are leaving this store&quot; notice, to protect customers. Add websites you trust to skip it. One per line, like instagram.com.</p>
         <textarea rows={4} className={inp} value={trusted} onChange={(e) => setTrusted(e.target.value)} placeholder={'instagram.com\nwa.me'} />
+      </section>
+
+      <section className={card}>
+        <h2 className="font-semibold text-slate-900">Collections in search results</h2>
+        <p className="mb-3 text-sm text-slate-500">Hide a collection from Google, or give it its own picture for when its link is shared. Saved straight away. Info pages have the same options in Pages.</p>
+        <CollectionSeo businessId={biz.id} userId={userId} />
       </section>
 
       <section className={card}>

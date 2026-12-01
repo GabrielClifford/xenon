@@ -3,7 +3,7 @@
 
 import type { SiteProduct } from '@/components/SiteProducts';
 
-export type StoreCollection = { id: string; title: string; handle: string; image: string; ids: string[] };
+export type StoreCollection = { id: string; title: string; handle: string; image: string; ids: string[]; noindex?: boolean; socialImage?: string };
 type Row = Record<string, unknown>;
 type Member = { collection_id: string; product_id: string; position?: number | null };
 
@@ -94,7 +94,8 @@ export function buildCollections(rows: Row[], members: Member[], products: SiteP
     const ids = Array.from(new Set(smart ?? manual));
     const own = IMG_KEYS.map((k) => (typeof r[k] === 'string' ? (r[k] as string) : '')).find((x) => /^https:\/\//i.test(x)) ?? '';
     const image = own || ids.map((id) => byId.get(id)?.photo_url ?? '').find(Boolean) || '';
-    out.push({ id: r.id, title, handle: h, image, ids });
+    const social = typeof r.social_image === 'string' && /^https:\/\//i.test(r.social_image) ? r.social_image : '';
+    out.push({ id: r.id, title, handle: h, image, ids, ...(r.noindex === true ? { noindex: true } : {}), ...(social ? { socialImage: social } : {}) });
   }
   return out;
 }

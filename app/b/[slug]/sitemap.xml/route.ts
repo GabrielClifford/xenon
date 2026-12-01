@@ -13,8 +13,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (d.prefs.noindex || d.prefs.private) return new Response(sitemapXml(origin, slug, []), { headers });
   const items: { path: string }[] = [{ path: `/b/${slug}` }];
   if (d.products.length > 0) items.push({ path: `/b/${slug}/collections/all` });
-  for (const c of d.collections) if (c.ids.length > 0) items.push({ path: collectionHref(slug, c) });
+  for (const c of d.collections) if (c.ids.length > 0 && !c.noindex) items.push({ path: collectionHref(slug, c) });
   for (const p of d.products) items.push({ path: `/b/${slug}/products/${encodeURIComponent(p.handle || p.id)}` });
-  for (const pg of d.pages) items.push({ path: `/b/${slug}/pages/${encodeURIComponent(pg.handle)}` });
+  for (const pg of d.pages) if (!pg.noindex) items.push({ path: `/b/${slug}/pages/${encodeURIComponent(pg.handle)}` });
   return new Response(sitemapXml(origin, slug, items), { headers });
 }

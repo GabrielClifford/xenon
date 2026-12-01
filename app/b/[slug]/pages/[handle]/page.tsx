@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Storefront from '@/components/store/Storefront';
+import { resolveTemplate } from '@/lib/store/templates';
+import { PAGE_COL_SETS } from '@/lib/store/pageCols';
 import MissingPage from '@/components/store/MissingPage';
 import PasswordGate from '@/components/store/PasswordGate';
 import { Markdown } from '@/lib/store/markdown';
@@ -12,9 +14,14 @@ import { anon, cookieName, tokenOk } from '@/lib/store/access';
 
 type P = { params: Promise<{ slug: string; handle: string }> };
 
-async function getPage(slug: string, handle: string, businessId: string) {
-  const { data } = await anon().from('store_pages').select('title, body, template, seo_title, seo_description').eq('business_id', businessId).eq('handle', handle).maybeSingle();
-  return data;
+type PageData = { title: string; body: string; template: string; seo_title: string | null; seo_description: string | null; layout?: string | null; social_image?: string | null; noindex?: boolean | null };
+async function getPage(slug: string, handle: string, businessId: string): Promise<PageData | null> {
+  // newer columns come from page_layouts.sql and seo_pages.sql; older databases fall back step by step
+  for (const set of PAGE_COL_SETS) {
+    const { data, error } = await anon().from('store_pages').select(set.cols).eq('business_id', businessId).eq('handle', handle).maybeSingle();
+    if (!error) return data as unknown as PageData | null;
+  }
+  return null;
 }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
@@ -23,7 +30,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!d) return {};
   const pg = await getPage(slug, handle, d.b.id);
   if (!pg) return {};
-  return { title: `${pg.seo_title || pg.title} - ${d.b.name}`, description: pg.seo_description || undefined, robots: d.prefs.noindex || d.prefs.private ? { index: false, follow: false } : undefined };
+  const image = pg.social_image && /^https:\/\//i.test(pg.social_image) ? pg.social_image : undefined;
+  return { title: `${pg.seo_title || pg.title} - ${d.b.name}`, description: pg.seo_description || undefined, robots: d.prefs.noindex || d.prefs.private || pg.noindex ? { index: false, follow: false } : undefined, ...(image ? { openGraph: { title: pg.seo_title || pg.title, description: pg.seo_description || undefined, images: [image] } } : {}) };
 }
 
 async function PageView({ params }: P) {
@@ -39,7 +47,7 @@ async function PageView({ params }: P) {
   const ctx = { slug, trusted: d.prefs.trusted };
   const wa = (d.info.phone ?? '').replace(/\D/g, '');
   return (
-    <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} template="page">
+    <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} template="page" templateId={resolveTemplate(d.theme.settings.templates, pg.layout)}>
       <h1 className="xs-h1 mb-6">{pg.title}</h1>
       <Markdown text={pg.body} ctx={ctx} />
       {pg.template === 'contact' && (

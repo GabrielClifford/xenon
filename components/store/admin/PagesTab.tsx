@@ -7,10 +7,11 @@ import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
 import { Markdown } from '@/lib/store/markdown';
 import { cleanTemplates, type TemplateDef } from '@/lib/store/theme';
-import { AreaF, BoolF, SelectF, TextF } from './fields';
+import { AreaF, BoolF, ImageF, SelectF, TextF } from './fields';
+import { PAGE_COL_SETS } from '@/lib/store/pageCols';
 import type { Biz } from './ThemesHome';
 
-type PageRow = { id: string; title: string; handle: string; body: string; template: 'default' | 'contact' | 'faq'; visible: boolean; publish_at: string | null; seo_title: string | null; seo_description: string | null; layout?: string | null };
+type PageRow = { id: string; title: string; handle: string; body: string; template: 'default' | 'contact' | 'faq'; visible: boolean; publish_at: string | null; seo_title: string | null; seo_description: string | null; layout?: string | null; social_image?: string | null; noindex?: boolean | null };
 const handleOf = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 const btn = 'rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500';
 const btn2 = 'rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50';
@@ -43,13 +44,17 @@ export default function PagesTab({ biz }: { biz: Biz }) {
 
   const [layouts, setLayouts] = useState<TemplateDef[]>([]); // saved layouts made in the theme editor
   const [layoutOk, setLayoutOk] = useState(false); // false until page_layouts.sql has been run
+  const [seoOk, setSeoOk] = useState(false); // false until seo_pages.sql has been run
+  const [userId, setUserId] = useState('');
   const load = useCallback(async () => {
-    const cols = 'id, title, handle, body, template, visible, publish_at, seo_title, seo_description';
-    const first = await supabase.from('store_pages').select(`${cols}, layout`).eq('business_id', biz.id).order('created_at');
-    if (first.error) {
-      const { data } = await supabase.from('store_pages').select(cols).eq('business_id', biz.id).order('created_at');
-      setLayoutOk(false); setRows((data ?? []) as PageRow[]);
-    } else { setLayoutOk(true); setRows((first.data ?? []) as unknown as PageRow[]); }
+    const base = 'id, handle, visible, publish_at';
+    for (const set of PAGE_COL_SETS) {
+      const r = await supabase.from('store_pages').select(`${base}, ${set.cols}`).eq('business_id', biz.id).order('created_at');
+      if (r.error) continue;
+      setLayoutOk(set.layout); setSeoOk(set.seo); setRows((r.data ?? []) as unknown as PageRow[]);
+      break;
+    }
+    const { data: auth } = await supabase.auth.getUser(); setUserId(auth.user?.id ?? '');
     const { data: th } = await supabase.from('store_themes').select('settings').eq('business_id', biz.id).eq('status', 'live').maybeSingle();
     setLayouts(cleanTemplates((th?.settings as { templates?: unknown } | null)?.templates).filter((t) => t.base === 'page'));
   }, [supabase, biz.id]);
@@ -77,7 +82,7 @@ export default function PagesTab({ biz }: { biz: Biz }) {
     if (!title) return setMsg('Give the page a title.');
     if (!handle) return setMsg('The page address can only use letters and numbers.');
     setSaving(true); setMsg('');
-    const payload = { title, handle, body: edit.body, template: edit.template, visible: edit.visible, publish_at: edit.publish_at, seo_title: edit.seo_title || null, seo_description: edit.seo_description || null, ...(layoutOk ? { layout: layouts.some((t) => t.id === edit.layout) ? edit.layout : null } : {}) };
+    const payload = { title, handle, body: edit.body, template: edit.template, visible: edit.visible, publish_at: edit.publish_at, seo_title: edit.seo_title || null, seo_description: edit.seo_description || null, ...(layoutOk ? { layout: layouts.some((t) => t.id === edit.layout) ? edit.layout : null } : {}), ...(seoOk ? { social_image: edit.social_image || null, noindex: edit.noindex === true } : {}) };
     const { error } = isNew
       ? await supabase.from('store_pages').insert({ ...payload, business_id: biz.id })
       : await supabase.from('store_pages').update(payload).eq('id', edit.id);
@@ -132,6 +137,9 @@ export default function PagesTab({ biz }: { biz: Biz }) {
           <SeoPreview title={edit.seo_title || edit.title} description={edit.seo_description || edit.body.replace(/[#*_\[\]()]/g, '').slice(0, 160)} url={`${typeof window !== 'undefined' ? window.location.host : ''}/b/${biz.slug}/pages/${edit.handle}`} />
           <TextF label="Search title (SEO)" value={edit.seo_title ?? ''} onChange={(v) => setEdit({ ...edit, seo_title: v.slice(0, 70) })} />
           <AreaF label="Search description (SEO)" rows={2} value={edit.seo_description ?? ''} onChange={(v) => setEdit({ ...edit, seo_description: v.slice(0, 320) })} />
+          {seoOk && userId && <ImageF label="Sharing image (for WhatsApp and social links)" value={edit.social_image ?? ''} onChange={(v) => setEdit({ ...edit, social_image: v })} owner={{ userId, businessId: biz.id }} />}
+          {seoOk && <BoolF label="Hide this page from Google" value={edit.noindex === true} onChange={(v) => setEdit({ ...edit, noindex: v })} />}
+          {!seoOk && <p className="text-[11px] text-slate-400">Run seo_pages.sql in Supabase to add a sharing image and a hide-from-Google switch.</p>}
         </div>
         {msg && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{msg}</p>}
         <div className="flex gap-2">
