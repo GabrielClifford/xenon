@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Storefront from '@/components/store/Storefront';
@@ -8,6 +8,7 @@ import ConsentGate from '@/components/ConsentGate';
 import { Skeleton } from '@/components/Skeleton';
 import { loadStore } from '@/lib/store/load';
 import { cookieName, tokenOk } from '@/lib/store/access';
+import { jsonForScript, organizationJsonLd, shareImageOf } from '@/lib/store/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!d) return {};
   const title = d.prefs.seoTitle || `${d.b.name}${d.b.tagline ? ` - ${d.b.tagline}` : ''}`;
   const description = d.prefs.seoDescription || d.b.about || d.b.tagline || undefined;
-  const image = d.prefs.socialImage || d.b.photo_url || undefined;
+  const image = shareImageOf(d.prefs, d.b.photo_url);
   return {
     title, description,
     robots: d.prefs.noindex || d.prefs.private ? { index: false, follow: false } : undefined,
@@ -28,6 +29,8 @@ async function Site({ params, searchParams }: { params: Promise<{ slug: string }
   const { wrong } = await searchParams;
   const d = await loadStore(slug, true);
   if (!d) notFound();
+  const h = await headers();
+  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host') ?? ''}`;
 
   if (d.prefs.private) {
     const token = (await cookies()).get(cookieName(slug))?.value;
@@ -37,6 +40,9 @@ async function Site({ params, searchParams }: { params: Promise<{ slug: string }
   return (
     <>
       <Storefront theme={d.theme} info={d.info} products={d.products} collections={d.collections} shop={d.shop} pages={d.pages} policies={d.policies} storefronts={d.storefronts} trusted={d.prefs.trusted} />
+      {!d.prefs.noindex && !d.prefs.private && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(organizationJsonLd(d.b.name, `${origin}/b/${slug}`, d.prefs.logo)) }} />
+      )}
       <ConsentGate businessId={d.b.id} privacy={d.privacy} privacyHref={d.privacyHref} />
     </>
   );

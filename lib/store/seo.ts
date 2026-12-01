@@ -38,6 +38,14 @@ export function collectionListing(c: { title: string }, store: string, seo: SeoS
 }
 
 // schema.org Product data, so Google can show price and availability under the listing
+// tells Google the store's name and logo (used for the logo shown next to search results)
+export function organizationJsonLd(name: string, url: string, logo: string) {
+  return { '@context': 'https://schema.org', '@type': 'Organization', name, url, ...(logo ? { logo } : {}) };
+}
+
+// the picture used when the store link is shared: the sharing image, else the store logo, else the store photo
+export const shareImageOf = (p: { socialImage: string; logo: string }, photo?: string | null) => p.socialImage || p.logo || photo || undefined;
+
 export function productJsonLd(p: SiteProduct, url: string, store: string, images: string[]) {
   const vs = p.variants ?? [];
   const low = lowestPrice(p);

@@ -55,6 +55,6 @@ export async function loadStore(slug: string, withProducts: boolean) {
     prefs: readPrefs(b.store_prefs),
     products, collections, allCollection: allCollection(products),
     pages: (pageRows ?? []) as { title: string; handle: string }[],
-    info: { name: b.name as string, slug: b.slug as string, phone: (b.phone ?? undefined) as string | undefined, about: (b.about ?? '') as string, photoUrl: (b.photo_url ?? undefined) as string | undefined },
+    info: { name: b.name as string, slug: b.slug as string, phone: (b.phone ?? undefined) as string | undefined, about: (b.about ?? '') as string, photoUrl: (b.photo_url ?? undefined) as string | undefined, logo: readPrefs(b.store_prefs).logo || undefined },
   };
 }

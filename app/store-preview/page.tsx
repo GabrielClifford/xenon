@@ -12,12 +12,13 @@ import { allCollection, buildCollections, collectionHref, type StoreCollection }
 import CartView from '@/components/store/CartView';
 import { buildShop } from '@/lib/store/shop';
 import type { Shop } from '@/components/SiteProducts';
+import { readPrefs } from '@/lib/store/prefs';
 
 // Shown inside the theme editor. The editor sends the theme being edited; nothing is saved from here.
 export default function StorePreview() {
   const supabase = useMemo(() => createClient(), []);
   const [theme, setTheme] = useState<ThemeData | null>(null);
-  const [info, setInfo] = useState<{ name: string; slug: string; phone?: string; about?: string } | null>(null);
+  const [info, setInfo] = useState<{ name: string; slug: string; phone?: string; about?: string; logo?: string } | null>(null);
   const [products, setProducts] = useState<SiteProduct[]>([]);
   const [pages, setPages] = useState<PageLink[]>([]);
   const [collections, setCollections] = useState<StoreCollection[]>([]);
@@ -38,7 +39,7 @@ export default function StorePreview() {
       if (!b) return;
       // test mode: the cart and checkout can be tried, but orders cannot be placed from the editor
       try { const built = buildShop(b).shop; setShop({ ...built, checkout: { ...built.checkout, accepting: false } }); } catch { setShop(undefined); }
-      setInfo({ name: b.name, slug: b.slug, phone: b.phone ?? undefined, about: b.about ?? '' });
+      setInfo({ name: b.name, slug: b.slug, phone: b.phone ?? undefined, about: b.about ?? '', logo: readPrefs(b.store_prefs).logo || undefined });
       const cols = 'id, name, description, price, category, photo_url, image_url, images, stock, taxable, handle, compare_at_price, vendor, product_type, tags, created_at';
       const base = 'id, name, description, price, category, photo_url, stock, taxable';
       const q = (c: string) => supabase.from('products').select(c).eq('business_id', b.id).eq('available', true).order('created_at').limit(60);

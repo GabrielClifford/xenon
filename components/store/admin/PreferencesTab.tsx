@@ -70,6 +70,14 @@ export default function PreferencesTab({ biz, onSaved }: { biz: Biz; onSaved: ()
       </section>
 
       <section className={card}>
+        <h2 className="font-semibold text-slate-900">Logo and icon</h2>
+        <p className="mb-3 text-sm text-slate-500">Upload your logo once. It appears in your store header (unless the header has its own logo), in Google, and as the picture when your link is shared and no sharing image is set.</p>
+        {userId && <ImageF label="Store logo" value={p.logo} onChange={(v) => setP({ ...p, logo: v })} owner={{ userId, businessId: biz.id }} />}
+        {userId && <ImageF label="Browser tab icon (optional, a square picture works best)" value={p.favicon} onChange={(v) => setP({ ...p, favicon: v })} owner={{ userId, businessId: biz.id }} />}
+        <p className="text-xs text-slate-500">Without a tab icon, your logo is used. Press Save below to apply.</p>
+      </section>
+
+      <section className={card}>
         <h2 className="font-semibold text-slate-900">Search engines (SEO)</h2>
         <p className="mb-3 text-sm text-slate-500">How your store looks on Google and when you share the link on WhatsApp.</p>
         <TextF label={`Page title (${p.seoTitle.length}/70)`} value={p.seoTitle} onChange={(v) => setP({ ...p, seoTitle: v.slice(0, 70) })} />

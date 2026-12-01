@@ -20,7 +20,7 @@ import SearchPanel from '@/components/store/SearchPanel';
 import { focusOf } from '@/lib/store/focus';
 import { Markdown, linkFor, type LinkCtx } from '@/lib/store/markdown';
 
-export type StoreInfo = { name: string; slug: string; phone?: string; about?: string; photoUrl?: string };
+export type StoreInfo = { name: string; slug: string; phone?: string; about?: string; photoUrl?: string; logo?: string };
 type IconType = React.ComponentType<{ className?: string; strokeWidth?: number }>;
 export type PageLink = { title: string; handle: string };
 
@@ -123,7 +123,7 @@ export default function Storefront({
       case 'header': {
         const menu = readMenu(x.links);
         const links = menu;
-        const logo = s(x.logoImage);
+        const logo = s(x.logoImage) || info.logo || ''; // the header's own logo, else the store logo from Preferences
         const centered = x.center === true;
         const accountOn = x.showAccount !== false && !!shop?.accounts?.enabled && !!shop?.accounts?.showSignIn;
         const logoEl = (
