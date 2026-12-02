@@ -34,7 +34,7 @@ export function readCollectionCfg(s: Record<string, unknown> | undefined | null)
 type V = { price: number; stock: number | null; options: Record<string, string> };
 export type FP = {
   id: string; name: string; price: number; stock: number | null; compare_at_price?: number | null;
-  vendor?: string | null; product_type?: string | null; tags?: string[] | null; created_at?: string | null; variants?: V[];
+  sold?: number; vendor?: string | null; product_type?: string | null; tags?: string[] | null; created_at?: string | null; variants?: V[];
 };
 
 export type FilterState = { q: string; stock: boolean; sale: boolean; min: number | null; max: number | null; opts: Record<string, string[]>; vendors: string[]; types: string[] };
@@ -95,14 +95,15 @@ export function facetsOf(products: FP[]): Facets {
   };
 }
 
-export type SortKey = 'featured' | 'discount' | 'price-asc' | 'price-desc' | 'newest' | 'az';
-export const SORTS: SortKey[] = ['featured', 'newest', 'price-asc', 'price-desc', 'az', 'discount'];
+export type SortKey = 'featured' | 'discount' | 'price-asc' | 'price-desc' | 'newest' | 'az' | 'best';
+export const SORTS: SortKey[] = ['featured', 'newest', 'price-asc', 'price-desc', 'az', 'discount', 'best'];
 export function sortProducts<T extends FP>(list: T[], sort: SortKey): T[] {
   const off = (p: T) => ((p.compare_at_price ?? 0) > p.price ? ((p.compare_at_price as number) - p.price) / (p.compare_at_price as number) : 0);
   if (sort === 'price-asc') return [...list].sort((a, b) => low(a) - low(b));
   if (sort === 'price-desc') return [...list].sort((a, b) => low(b) - low(a));
   if (sort === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name));
   if (sort === 'newest') return [...list].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+  if (sort === 'best') return [...list].sort((a, b) => (b.sold ?? 0) - (a.sold ?? 0));
   if (sort === 'discount') return [...list].sort((a, b) => off(b) - off(a));
   return list;
 }

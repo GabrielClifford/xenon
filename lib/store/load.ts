@@ -20,7 +20,10 @@ export async function loadProducts(supabase: ReturnType<typeof anon>, businessId
   // which saved product layout each product uses; read on its own so older databases keep working
   const { data: lrows, error: lerr } = await supabase.from('products').select('id, layout').eq('business_id', businessId);
   const layoutOf = new Map<string, string>(lerr ? [] : ((lrows ?? []) as { id: string; layout: string | null }[]).filter((r) => r.layout).map((r) => [r.id, r.layout as string]));
-  return ((rows ?? []) as unknown as SiteProduct[]).map((p) => ({ ...p, layout: layoutOf.get(p.id) ?? null, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [], variants: variants[p.id] })); 
+  // units sold per product (last 90 days, cancelled orders ignored); if the function is not installed yet, nothing is ranked
+  const { data: srows, error: serr } = await supabase.rpc('xenon_best_sellers', { p_business: businessId });
+  const soldOf = new Map<string, number>(serr ? [] : ((srows ?? []) as { product_id: string; units: number }[]).map((r) => [r.product_id, Number(r.units)]));
+  return ((rows ?? []) as unknown as SiteProduct[]).map((p) => ({ ...p, sold: soldOf.get(p.id) ?? 0, layout: layoutOf.get(p.id) ?? null, price: Number(p.price), compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price), tags: Array.isArray(p.tags) ? p.tags : [], variants: variants[p.id] })); 
 }
 
 export async function loadCollections(supabase: ReturnType<typeof anon>, businessId: string, products: SiteProduct[]): Promise<StoreCollection[]> {

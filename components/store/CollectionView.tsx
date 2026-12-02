@@ -127,6 +127,7 @@ export default function CollectionView({ title, products, slug, others, current,
           <label className="ml-auto flex items-center gap-2"><span className="xs-muted hidden sm:inline">Sort by</span>
             <select value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }} className="py-2 pl-3 pr-8 text-sm" aria-label="Sort products">
               <option value="featured">Featured</option>
+              {products.some((p) => (p as { sold?: number }).sold) && <option value="best">Best selling</option>}
               <option value="newest">Newest</option>
               <option value="price-asc">Price: low to high</option>
               <option value="price-desc">Price: high to low</option>
