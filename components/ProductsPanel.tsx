@@ -6,8 +6,9 @@ import CollectionsPage from '@/components/products/CollectionsPage';
 import InventoryPage from '@/components/products/InventoryPage';
 import PurchaseOrdersPage from '@/components/products/PurchaseOrdersPage';
 import TransfersPage from '@/components/products/TransfersPage';
+import SuppliersPage from '@/components/products/SuppliersPage';
 
-type Sub = 'all' | 'collections' | 'inventory' | 'purchase' | 'transfers';
+type Sub = 'all' | 'collections' | 'inventory' | 'purchase' | 'transfers' | 'suppliers';
 
 const tabs: { id: Sub; label: string }[] = [
   { id: 'all', label: 'All products' },
@@ -15,6 +16,7 @@ const tabs: { id: Sub; label: string }[] = [
   { id: 'inventory', label: 'Inventory' },
   { id: 'purchase', label: 'Purchase orders' },
   { id: 'transfers', label: 'Transfers' },
+  { id: 'suppliers', label: 'Suppliers' },
 ];
 
 // The Products section.
@@ -44,6 +46,7 @@ export default function ProductsPanel({ businessId }: { businessId: string }) {
       {sub === 'inventory' && <InventoryPage businessId={businessId} />}
       {sub === 'purchase' && <PurchaseOrdersPage businessId={businessId} />}
       {sub === 'transfers' && <TransfersPage businessId={businessId} />}
+      {sub === 'suppliers' && <SuppliersPage businessId={businessId} />}
     </div>
   );
 }
