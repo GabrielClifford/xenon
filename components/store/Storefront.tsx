@@ -231,6 +231,7 @@ export default function Storefront({
         if (blocks.filter((b) => !['divider', 'spacer'].includes(b.type)).length === 0) return null;
         const al = x.align === 'left' ? 'left' : x.align === 'right' ? 'right' : 'center';
         const cols = x.columns === '3' ? 3 : x.columns === '2' ? 2 : 1;
+        const phone2 = x.phoneCols === '2'; // two columns side by side on phones
         const just = al === 'left' ? 'flex-start' : al === 'right' ? 'flex-end' : 'center';
         const cell = (b: Record<string, string>, i: number) => {
           switch (b.type) {
@@ -251,7 +252,7 @@ export default function Storefront({
           <section className="xs-wrap py-[var(--xs-sec-y,3rem)]" style={{ textAlign: al }}>
             {cols === 1
               ? <div className="flex flex-col gap-5" style={{ alignItems: just }}>{blocks.map(cell)}</div>
-              : <div className={`grid gap-8 ${cols === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>{blocks.map((b, i) => <div key={i} className="flex flex-col gap-4" style={{ alignItems: just }}>{cell(b, i)}</div>)}</div>}
+              : <div className={`grid ${phone2 ? 'grid-cols-2 gap-x-3 gap-y-6' : 'grid-cols-1 gap-8'} md:gap-8 ${cols === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>{blocks.map((b, i) => <div key={i} className="flex min-w-0 flex-col gap-4" style={{ alignItems: just }}>{cell(b, i)}</div>)}</div>}
           </section>
         );
       }

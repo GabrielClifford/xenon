@@ -110,6 +110,10 @@ function SectionFields({ sec, set, owner, collections = [], productOpts = [] }: 
       {C('bg', 'Background color (when a slide has no image)')}{C('textColor', 'Text color')}</>;
     case 'custom': return <>
       <Seg label="Layout" value={(sv(x.columns) || '1') as '1'} onChange={(v) => set('columns', v)} options={[['1', 'Stacked'], ['2', '2 columns'], ['3', '3 columns']]} />
+      {sv(x.columns) !== '' && sv(x.columns) !== '1' && <>
+        <Seg label="Columns on phones" value={(sv(x.phoneCols) || '1') as '1'} onChange={(v) => set('phoneCols', v)} options={[['1', 'One under another'], ['2', 'Two side by side']]} />
+        <p className="-mt-1 mb-3 text-[11px] text-slate-500">Two side by side keeps the layout you see on a computer. Short blocks like pictures and headings look best this way.</p>
+      </>}
       <Seg label="Alignment" value={(sv(x.align) || 'center') as 'center'} onChange={(v) => set('align', v)} options={[['left', 'Left'], ['center', 'Center'], ['right', 'Right']]} />
       <ListF label="Blocks" noun="block" items={items(x.blocks)} onChange={(v) => set('blocks', v)} kinds={BLOCK_KINDS} owner={owner} max={MAX_BLOCKS} />
       <p className="-mt-1 mb-3 text-[11px] text-slate-500">{linkHint} Blocks show in this order, from top to bottom (or across, with columns).</p>

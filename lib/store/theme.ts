@@ -159,7 +159,7 @@ export const defaultSectionSettings: Record<SectionType, Record<string, unknown>
   featured: { product: '', heading: '', button: 'Add to cart', showDesc: true, imageRight: false },
   video: { heading: '', url: '', title: '', ratio: '16:9', poster: '', narrow: false },
   slideshow: { height: 'medium', autoplay: true, seconds: 5, arrows: true, dots: true, align: 'center', overlay: 35, textColor: '#ffffff', bg: '', outline: false, slides: [] },
-  custom: { align: 'center', columns: '1', blocks: [] },
+  custom: { align: 'center', columns: '1', phoneCols: '1', blocks: [] },
   richtext: { heading: 'About our store', text: 'Tell customers who you are and why they can trust you.', align: 'center', button: '', link: '' },
   imagetext: { image: '', heading: 'Our story', text: 'Share what makes your products special.', button: '', link: '', imageSide: 'left' },
   trust: { items: [
