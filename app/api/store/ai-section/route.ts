@@ -27,7 +27,11 @@ export async function POST(req: Request) {
   }
   if (taken?.limited) return json({ error: `You have reached today's limit of ${taken.limit ?? FREE_LIMIT} AI sections. It resets at midnight. Adding your own Anthropic key (Preferences, AI assistant) raises it to ${DAILY_LIMIT}.` }, 429);
   // the store's own key if it saved one, otherwise Xenon's (set ANTHROPIC_API_KEY in Vercel)
-  const key = (typeof taken?.key === 'string' && taken.key) || process.env.ANTHROPIC_API_KEY || '';
+  const ownKey = typeof taken?.key === 'string' ? taken.key : '';
+  // emergency switch: set XENON_AI_FREE_OFF=1 in Vercel (then redeploy) to stop Xenon paying for stores that have no key of their own
+  const freeOff = /^(1|true|yes|on)$/i.test((process.env.XENON_AI_FREE_OFF ?? '').trim());
+  if (!ownKey && freeOff) return json({ code: 'free_off', error: 'The free AI assistant is paused for now. You can still use it by adding your own Anthropic key in Preferences, AI assistant.' }, 503);
+  const key = ownKey || process.env.ANTHROPIC_API_KEY || '';
   if (!key) return json({ code: 'no_key', error: 'The AI assistant is switched off. Add your own Anthropic key in Preferences, AI assistant.' }, 400);
 
   const storeName = typeof body.storeName === 'string' ? body.storeName.slice(0, 80) : 'this store';
