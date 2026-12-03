@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, MessageCircle, Pencil, Plus, Store, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
+import SupplierImport from '@/components/products/SupplierImport';
 
 // Uses the same suppliers table as Purchase orders: address holds the location, lead_time_days the delivery time, active=false means paused.
 type Supplier = {
@@ -55,6 +56,7 @@ export default function SuppliersPage({ businessId }: { businessId: string }) {
   const [view, setView] = useState<'list' | 'compare'>('list');
   const [openId, setOpenId] = useState<string | null>(null);
   const [edit, setEdit] = useState<Partial<Supplier> | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const load = useCallback(async () => {
     const [s, p] = await Promise.all([
@@ -99,11 +101,13 @@ export default function SuppliersPage({ businessId }: { businessId: string }) {
             <button key={v} type="button" onClick={() => setView(v)} className={`rounded-full px-4 py-1.5 ${view === v ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{v === 'list' ? 'My suppliers' : 'Compare prices'}</button>
           ))}
         </div>
-        <button type="button" onClick={() => setEdit({ delivery_fee: 0, min_order: 0, country: 'Nigeria' })} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Plus className="h-4 w-4" />Add supplier</button>
+        <button type="button" onClick={() => setImporting(true)} className="ml-auto rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">Import international</button>
+        <button type="button" onClick={() => setEdit({ delivery_fee: 0, min_order: 0, country: 'Nigeria' })} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Plus className="h-4 w-4" />Add supplier</button>
       </div>
       {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
 
       {edit && <SupplierForm value={edit} onSave={saveSupplier} onCancel={() => { setEdit(null); setErr(''); }} />}
+      {importing && <SupplierImport sb={sb} businessId={businessId} suppliers={suppliers.map((x) => ({ id: x.id, name: x.name }))} onClose={() => setImporting(false)} onDone={() => { void load(); }} />}
 
       {view === 'compare' ? <Compare suppliers={suppliers} prods={prods} onOpen={(id) => { setOpenId(id); setView('list'); }} /> : suppliers.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
