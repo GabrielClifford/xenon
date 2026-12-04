@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, MessageCircle, Pencil, Plus, Store, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { PageSkeleton } from '@/components/Skeleton';
@@ -217,6 +217,14 @@ function SupplierDetail({ sb, businessId, supplier: s, products, onBack, onEdit,
   const [form, setForm] = useState<Partial<SProduct> | null>(null);
   const [adding, setAdding] = useState<SProduct | null>(null);
   const [done, setDone] = useState('');
+  // bring the panel the owner just opened (or the message after saving) into view, so there is no scrolling to look for it
+  const formRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
+  const bringIntoView = (el: HTMLElement | null, block: ScrollLogicalPosition) => { el?.scrollIntoView({ behavior: 'smooth', block }); };
+  useEffect(() => { if (adding) window.setTimeout(() => bringIntoView(addRef.current, 'center'), 50); }, [adding]);
+  useEffect(() => { if (form) window.setTimeout(() => bringIntoView(formRef.current, 'start'), 50); }, [form]);
+  useEffect(() => { if (done) window.setTimeout(() => bringIntoView(doneRef.current, 'center'), 50); }, [done]);
 
   const saveProduct = async (d: Partial<SProduct>) => {
     const row = {
@@ -275,15 +283,15 @@ function SupplierDetail({ sb, businessId, supplier: s, products, onBack, onEdit,
         {s.notes && <p className="mt-3 whitespace-pre-line text-sm text-slate-600">{s.notes}</p>}
       </div>
       {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
-      {done && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{done}</p>}
+      {done && <div ref={doneRef} className="scroll-mt-24"><p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{done}</p></div>}
       {edit && <SupplierForm value={edit} onSave={saveSupplier} onCancel={() => { setEdit(null); setErr(''); }} />}
 
       <div className="flex items-center">
         <h3 className="font-semibold text-slate-900">Products from {s.name}</h3>
         <button type="button" onClick={() => setForm({ min_qty: 1, in_stock: true })} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Plus className="h-4 w-4" />Add product</button>
       </div>
-      {form && <ProductForm value={form} onSave={saveProduct} onCancel={() => { setForm(null); setErr(''); }} />}
-      {adding && <AddToStore p={adding} onAdd={addToStore} onCancel={() => setAdding(null)} />}
+      {form && <div ref={formRef} className="scroll-mt-24"><ProductForm value={form} onSave={saveProduct} onCancel={() => { setForm(null); setErr(''); }} /></div>}
+      {adding && <div ref={addRef} className="scroll-mt-24"><AddToStore p={adding} onAdd={addToStore} onCancel={() => setAdding(null)} /></div>}
 
       {products.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">No products listed for this supplier yet.</p> : (
         <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
