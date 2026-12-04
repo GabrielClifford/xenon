@@ -54,9 +54,9 @@ export type CsvResult = { rows: ImportRow[]; errors: string[]; skipped: number }
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const FIELDS: Record<'name' | 'price' | 'sku' | 'photo' | 'description' | 'category' | 'link' | 'handle', string[]> = {
   name: ['title', 'name', 'productname', 'producttitle', 'product', 'itemname'],
-  price: ['cost', 'supplierprice', 'unitprice', 'costperitem', 'costprice', 'price', 'variantprice', 'saleprice', 'sellingprice'],
+  price: ['productbaseprice', 'baseprice', 'cost', 'supplierprice', 'unitprice', 'costperitem', 'costprice', 'price', 'variantprice', 'saleprice', 'sellingprice'],
   sku: ['sku', 'variantsku', 'productsku', 'suppliersku', 'spu'],
-  photo: ['imagesrc', 'image', 'imageurl', 'mainimage', 'photo', 'picture', 'images', 'imageurls'],
+  photo: ['productimage', 'imagesrc', 'image', 'imageurl', 'mainimage', 'photo', 'picture', 'images', 'imageurls'],
   description: ['bodyhtml', 'description', 'details', 'productdescription'],
   category: ['category', 'producttype', 'type', 'categories'],
   link: ['url', 'link', 'producturl', 'sourceurl', 'sourcelink', 'supplierlink'],
