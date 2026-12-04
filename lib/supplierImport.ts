@@ -48,11 +48,11 @@ export function stripHtml(s: string): string {
 // naira cost of one item: price in the supplier's currency x rate, plus shipping and duty per item
 export const toNaira = (price: number, rate: number, extra = 0): number => Math.max(0, Math.round(price * (rate > 0 ? rate : 1) + Math.max(0, extra)));
 
-export type ImportRow = { name: string; sku: string | null; price: number; photo: string | null; description: string | null; category: string | null; link: string | null };
+export type ImportRow = { name: string; sku: string | null; price: number; photo: string | null; description: string | null; category: string | null; link: string | null; inStock?: boolean };
 export type CsvResult = { rows: ImportRow[]; errors: string[]; skipped: number };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-const FIELDS: Record<'name' | 'price' | 'sku' | 'photo' | 'description' | 'category' | 'link' | 'handle', string[]> = {
+const FIELDS: Record<'name' | 'price' | 'sku' | 'photo' | 'description' | 'category' | 'link' | 'handle' | 'spec' | 'status', string[]> = {
   name: ['title', 'name', 'productname', 'producttitle', 'product', 'itemname'],
   price: ['productbaseprice', 'baseprice', 'cost', 'supplierprice', 'unitprice', 'costperitem', 'costprice', 'price', 'variantprice', 'saleprice', 'sellingprice'],
   sku: ['sku', 'variantsku', 'productsku', 'suppliersku', 'spu'],
@@ -61,6 +61,8 @@ const FIELDS: Record<'name' | 'price' | 'sku' | 'photo' | 'description' | 'categ
   category: ['category', 'producttype', 'type', 'categories'],
   link: ['url', 'link', 'producturl', 'sourceurl', 'sourcelink', 'supplierlink'],
   handle: ['handle', 'productid'],
+  spec: ['specification', 'variant', 'variantname', 'variantoption', 'option'],
+  status: ['productstatus', 'status'],
 };
 const unsafe = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
 const firstUrl = (v: string): string | null => {
@@ -70,17 +72,22 @@ const firstUrl = (v: string): string | null => {
 
 export function parseSupplierCsv(text: string, max = 500): CsvResult {
   const out: CsvResult = { rows: [], errors: [], skipped: 0 };
-  const grid = parseCsv(text);
+  let grid = parseCsv(text);
+  // some exports (CJdropshipping) put a note line above the column names: use the first of the top rows that has a name column
+  const isHead = (row: string[]) => row.some((h) => FIELDS.name.includes(norm(h)));
+  const at = grid.slice(0, 8).findIndex(isHead);
+  if (at > 0) grid = grid.slice(at);
   if (grid.length < 2) { out.errors.push('The file needs a header row and at least one product.'); return out; }
   const head = grid[0].map(norm);
   const find = (k: keyof typeof FIELDS) => { for (const n of FIELDS[k]) { const i = head.indexOf(n); if (i >= 0) return i; } return -1; };
-  const col = { name: find('name'), price: find('price'), sku: find('sku'), photo: find('photo'), description: find('description'), category: find('category'), link: find('link'), handle: find('handle') };
+  const col = { name: find('name'), price: find('price'), sku: find('sku'), photo: find('photo'), description: find('description'), category: find('category'), link: find('link'), handle: find('handle'), spec: find('spec'), status: find('status') };
   if (col.name < 0) { out.errors.push('No product name column found. Add a column called Title or Name.'); return out; }
   if (col.price < 0) { out.errors.push('No price column found. Add a column called Price or Cost.'); return out; }
 
   const items: ImportRow[] = [];
   const byHandle = new Map<string, ImportRow>();
   const seen = new Set<string>();
+  const specOf = new Map<ImportRow, string>();
   for (let r = 1; r < grid.length; r += 1) {
     const c = grid[r];
     const get = (i: number) => (i >= 0 ? unsafe((c[i] ?? '').trim()) : '');
@@ -108,8 +115,17 @@ export function parseSupplierCsv(text: string, max = 500): CsvResult {
       description: get(col.description) ? stripHtml(get(col.description)) || null : null,
       category: get(col.category).slice(0, 100) || null, link: firstUrl(get(col.link)),
     };
+    row.inStock = !/sold|out of stock|unavailable/i.test(get(col.status));
+    specOf.set(row, get(col.spec));
     items.push(row);
     if (handle) byHandle.set(handle, row);
+  }
+  // one product with several options (sizes, packs) comes as several rows with the same title: add the option to the name
+  const count = new Map<string, number>();
+  for (const it of items) count.set(it.name.toLowerCase(), (count.get(it.name.toLowerCase()) ?? 0) + 1);
+  for (const it of items) {
+    const sp = specOf.get(it);
+    if (sp && (count.get(it.name.toLowerCase()) ?? 0) > 1) it.name = `${it.name} - ${sp}`.slice(0, 200);
   }
   out.rows = items;
   return out;

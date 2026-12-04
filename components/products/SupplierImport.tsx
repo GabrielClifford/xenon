@@ -93,7 +93,7 @@ export default function SupplierImport({ sb, businessId, suppliers, onClose, onD
       if (!sid) return;
       if (currency !== 'NGN') saveRate(currency, String(rateNum));
       const full = rows.map((r) => ({
-        business_id: businessId, supplier_id: sid, name: r.name, sku: r.sku, cost: toNaira(r.price, rateNum, extraNum), min_qty: Math.max(1, r.minQty ?? 1), in_stock: true,
+        business_id: businessId, supplier_id: sid, name: r.name, sku: r.sku, cost: toNaira(r.price, rateNum, extraNum), min_qty: Math.max(1, r.minQty ?? 1), in_stock: r.inStock !== false,
         category: r.category, description: r.description, photo_url: r.photo, link: r.link, src_price: r.price, src_currency: currency, src_rate: rateNum,
       }));
       let failed = '';
