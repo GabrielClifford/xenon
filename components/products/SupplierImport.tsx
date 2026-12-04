@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { currencies } from '@/lib/purchaseOrders';
+import { differs, fmtUpdated, parseOverride, stringifyOverride, type FxRate, type Override } from '@/lib/fx';
 import { PLATFORMS, parseSupplierCsv, platformOf, toNaira, type CsvResult, type ImportRow } from '@/lib/supplierImport';
 
 type Sb = ReturnType<typeof createClient>;
@@ -12,9 +13,13 @@ const lab = 'mb-1 block text-xs font-semibold text-slate-600';
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const naira = (n: number) => '₦' + Math.round(n).toLocaleString('en-NG');
 
+// the merchant's own rate per currency (their bank or card rate), kept in this browser
 const rateKey = (c: string) => `xenon.rate.${c}`;
-const readRate = (c: string): string => { try { return window.localStorage.getItem(rateKey(c)) ?? ''; } catch { return ''; } };
-const saveRate = (c: string, v: string) => { try { window.localStorage.setItem(rateKey(c), v); } catch { /* optional */ } };
+const readOverride = (c: string): Override | null => { try { return parseOverride(window.localStorage.getItem(rateKey(c))); } catch { return null; } };
+const saveOverride = (c: string, v: number) => { try { window.localStorage.setItem(rateKey(c), stringifyOverride(v)); } catch { /* optional */ } };
+const clearOverride = (c: string) => { try { window.localStorage.removeItem(rateKey(c)); } catch { /* optional */ } };
+const rateText = (n: number) => String(Number(n.toFixed(4)));
+const money2 = (n: number) => '₦' + n.toLocaleString('en-NG', { maximumFractionDigits: 2 });
 
 // Imports international supplier products (from a link or a CSV file) into the supplier's product list, with the cost converted to naira.
 export default function SupplierImport({ sb, businessId, suppliers, onClose, onDone }: {
@@ -24,7 +29,12 @@ export default function SupplierImport({ sb, businessId, suppliers, onClose, onD
   const [platformId, setPlatformId] = useState('aliexpress');
   const [otherName, setOtherName] = useState('');
   const [currency, setCurrency] = useState('USD');
-  const [rate, setRate] = useState(() => readRate('USD'));
+  const [rate, setRate] = useState('');
+  const [official, setOfficial] = useState<FxRate | null>(null);
+  const [override, setOverride] = useState<Override | null>(null);
+  const [fxBusy, setFxBusy] = useState(false);
+  const [fxErr, setFxErr] = useState('');
+  const currencyRef = useRef('USD');
   const [extra, setExtra] = useState('0');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +54,31 @@ export default function SupplierImport({ sb, businessId, suppliers, onClose, onD
   const extraNum = Math.max(0, num(extra));
   const sorted = useMemo(() => currencies, []);
 
-  const pickCurrency = (c: string) => { setCurrency(c); setRate(c === 'NGN' ? '1' : readRate(c)); };
+  // today's official market rate; the merchant's own saved rate, if any, is used first
+  async function loadRate(c: string, forceOfficial = false) {
+    currencyRef.current = c;
+    setFxErr(''); setOfficial(null);
+    const ov = readOverride(c);
+    setOverride(ov);
+    if (c === 'NGN') { setRate('1'); return; }
+    if (!forceOfficial) setRate(ov ? rateText(ov.rate) : '');
+    setFxBusy(true);
+    try {
+      const { data } = await sb.auth.getSession();
+      const res = await fetch(`/api/store/fx-rate?from=${encodeURIComponent(c)}`, { headers: { authorization: `Bearer ${data.session?.access_token ?? ''}` } });
+      const j = (await res.json()) as Partial<FxRate> & { error?: string };
+      if (currencyRef.current !== c) return;
+      if (!res.ok || typeof j.rate !== 'number') throw new Error(j.error ?? 'failed');
+      setOfficial({ rate: j.rate, updated: j.updated ?? null, precise: j.precise === true, source: j.source ?? '' });
+      if (forceOfficial || !ov) setRate(rateText(j.rate));
+    } catch {
+      if (currencyRef.current === c) setFxErr(ov ? 'Could not get today\'s market rate, so your saved rate is being used.' : 'Could not get today\'s market rate. Enter the rate you pay.');
+    } finally {
+      if (currencyRef.current === c) setFxBusy(false);
+    }
+  }
+  useEffect(() => { void loadRate('USD'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickCurrency = (c: string) => { setCurrency(c); void loadRate(c); };
   const pickPlatform = (id: string) => { setPlatformId(id); const p = PLATFORMS.find((x) => x.id === id); if (p) pickCurrency(p.currency); };
 
   async function lookup() {
@@ -91,7 +125,11 @@ export default function SupplierImport({ sb, businessId, suppliers, onClose, onD
     try {
       const sid = await ensureSupplier();
       if (!sid) return;
-      if (currency !== 'NGN') saveRate(currency, String(rateNum));
+      if (currency !== 'NGN') {
+        // keep the merchant's own rate only when it differs from the market rate
+        if (official && !differs(rateNum, official.rate)) clearOverride(currency);
+        else if (!override || differs(rateNum, override.rate)) saveOverride(currency, rateNum);
+      }
       const full = rows.map((r) => ({
         business_id: businessId, supplier_id: sid, name: r.name, sku: r.sku, cost: toNaira(r.price, rateNum, extraNum), min_qty: Math.max(1, r.minQty ?? 1), in_stock: r.inStock !== false,
         category: r.category, description: r.description, photo_url: r.photo, link: r.link, src_price: r.price, src_currency: currency, src_rate: rateNum,
@@ -134,8 +172,21 @@ export default function SupplierImport({ sb, businessId, suppliers, onClose, onD
         <label><span className={lab}>Their prices are in</span>
           <select className={input} value={currency} onChange={(e) => pickCurrency(e.target.value)}>{sorted.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
         </label>
-        {currency !== 'NGN' && <label><span className={lab}>Naira for 1 {currency} today</span><input className={input} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))} placeholder="e.g. the rate you pay" /></label>}
+        {currency !== 'NGN' && <label><span className={lab}>Naira for 1 {currency} (you can change it)</span><input className={input} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))} placeholder={fxBusy ? 'Getting today\'s rate…' : 'e.g. the rate you pay'} /></label>}
         <label><span className={lab}>Shipping and duty per item (₦)</span><input className={input} inputMode="numeric" value={extra} onChange={(e) => setExtra(e.target.value.replace(/\D/g, ''))} /></label>
+        {currency !== 'NGN' && (
+          <div className="space-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 sm:col-span-2" aria-live="polite">
+            {fxBusy ? <p>Getting today&apos;s market rate…</p> : official ? (
+              <p><b className="text-slate-800">Official market rate:</b> 1 {currency} = {money2(official.rate)} · updated {fmtUpdated(official)} · source: {official.source}. This is not a bank rate. Your bank or card may charge more, so change the rate above to what you really pay.</p>
+            ) : fxErr ? <p className="text-amber-700">{fxErr}</p> : null}
+            {override && (!official || differs(override.rate, official.rate)) && <p>Your saved rate: <b className="text-slate-800">{money2(override.rate)}</b>{override.at ? ` (saved ${fmtUpdated({ at: override.at })})` : ''}.{!differs(rateNum, override.rate) ? ' It is being used.' : ''}</p>}
+            <div className="flex flex-wrap gap-3">
+              {official && differs(rateNum, official.rate) && <button type="button" className="font-semibold text-blue-700 underline" onClick={() => setRate(rateText(official.rate))}>Use market rate ({money2(official.rate)})</button>}
+              {override && differs(rateNum, override.rate) && <button type="button" className="font-semibold text-blue-700 underline" onClick={() => setRate(rateText(override.rate))}>Use my saved rate ({money2(override.rate)})</button>}
+              <button type="button" disabled={fxBusy} className="font-semibold text-slate-700 underline disabled:opacity-50" onClick={() => void loadRate(currency, true)}>Refresh market rate</button>
+            </div>
+          </div>
+        )}
       </div>
       <p className="mt-2 text-xs text-slate-500">Your cost = price × rate + shipping and duty per item. You set the selling price later with &quot;Add to my store&quot;. {platform.id === 'dsers' && 'DSers is a tool that connects to AliExpress: export your product list from DSers as a CSV and import it here.'}</p>
 
