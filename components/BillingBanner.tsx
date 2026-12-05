@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { AlertTriangle, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { billingState, fmtDate, plural, type BillingState, type SubRow } from '@/lib/billing';
+import { SUB_COLS, billingState, fmtDate, plural, type BillingState, type SubRow } from '@/lib/billing';
 
 /** Opens Settings > Billing from anywhere in the dashboard. */
 export const BILLING_EVENT = 'xenon:open-billing';
@@ -17,7 +17,7 @@ export default function BillingBanner({ user, refreshKey, onOpen }: { user: User
 
   useEffect(() => {
     let live = true;
-    supabase.from('xenon_subscriptions').select('*').eq('owner_id', user.id).maybeSingle().then(({ data }) => {
+    supabase.from('xenon_subscriptions').select(SUB_COLS).eq('owner_id', user.id).maybeSingle().then(({ data }) => {
       if (live) setSt(data ? billingState(data as SubRow) : null);
     });
     return () => { live = false; };

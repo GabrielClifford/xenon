@@ -9,6 +9,9 @@ export const GRACE_DAYS = 3;
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** the columns the browser may read (the provider's private token is never sent to it) */
+export const SUB_COLS = 'owner_id,trial_ends_at,paid_through,provider,provider_subscription,cancel_at_period_end,last_payment_at,last_failed_at';
+
 export type Status = 'trial' | 'active' | 'past_due' | 'suspended';
 
 export type SubRow = {
@@ -16,6 +19,7 @@ export type SubRow = {
   trial_ends_at: string;
   paid_through: string | null;
   provider: string | null;
+  provider_subscription?: string | null;
   cancel_at_period_end: boolean;
   last_payment_at?: string | null;
   last_failed_at?: string | null;

@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { CheckCircle2, Clock, FileText, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { GRACE_DAYS, PLAN_NAME, PLAN_PRICE, TRIAL_DAYS, billingState, fmtDate, naira, plural, type Status, type SubRow } from '@/lib/billing';
+import { GRACE_DAYS, SUB_COLS, PLAN_NAME, PLAN_PRICE, TRIAL_DAYS, billingState, fmtDate, naira, plural, type Status, type SubRow } from '@/lib/billing';
 
 export type Payment = {
   id: string;
@@ -56,20 +56,81 @@ export default function BillingPanel({ user }: { user: User }) {
   const [pays, setPays] = useState<Payment[]>([]);
   const [err, setErr] = useState('');
 
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      const [s, p] = await Promise.all([
-        supabase.from('xenon_subscriptions').select('*').eq('owner_id', user.id).maybeSingle(),
-        supabase.from('xenon_payments').select('id,provider,reference,amount_kobo,currency,status,channel,paid_at,created_at').eq('owner_id', user.id).order('created_at', { ascending: false }).limit(60),
-      ]);
-      if (!live) return;
-      if (s.error || p.error) setErr('Could not load your billing details. Please refresh and try again.');
-      setSub((s.data as SubRow | null) ?? null);
-      setPays((p.data as Payment[] | null) ?? []);
-    })();
-    return () => { live = false; };
+  const [busy, setBusy] = useState('');
+  const [note, setNote] = useState('');
+  const [waiting, setWaiting] = useState(false); // returned from the payment page; waiting for Paystack to confirm
+  const [tries, setTries] = useState(0);
+  const live = useRef(true);
+
+  const load = useCallback(async () => {
+    const [s, p] = await Promise.all([
+      supabase.from('xenon_subscriptions').select(SUB_COLS).eq('owner_id', user.id).maybeSingle(),
+      supabase.from('xenon_payments').select('id,provider,reference,amount_kobo,currency,status,channel,paid_at,created_at').eq('owner_id', user.id).order('created_at', { ascending: false }).limit(60),
+    ]);
+    if (!live.current) return null;
+    if (s.error || p.error) setErr('Could not load your billing details. Please refresh and try again.');
+    const row = (s.data as SubRow | null) ?? null;
+    setSub(row);
+    setPays((p.data as Payment[] | null) ?? []);
+    return row;
   }, [supabase, user.id]);
+
+  useEffect(() => {
+    live.current = true;
+    load();
+    try { if (window.sessionStorage.getItem('xenon.billing.ref')) setWaiting(true); } catch { /* ignore */ }
+    return () => { live.current = false; };
+  }, [load]);
+
+  // after paying, the subscription turns on only when Paystack's signed confirmation reaches our server. Here we just watch for it.
+  useEffect(() => {
+    if (!waiting) return;
+    if (sub && billingState(sub).status === 'active') {
+      try { window.sessionStorage.removeItem('xenon.billing.ref'); } catch { /* ignore */ }
+      setWaiting(false); setNote('Payment confirmed. Your subscription is active.');
+      return;
+    }
+    if (tries >= 20) return;
+    const t = setTimeout(() => { setTries((n) => n + 1); load(); }, 3000);
+    return () => clearTimeout(t);
+  }, [waiting, tries, sub, load]);
+
+  async function token() {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? '';
+  }
+
+  async function post(path: string, body?: object) {
+    const res = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+    return { ok: res.ok, data: (await res.json().catch(() => ({}))) as { url?: string; reference?: string; error?: string; status?: string } };
+  }
+
+  async function pay() {
+    setBusy('pay'); setNote(''); setErr('');
+    const r = await post('/api/billing/paystack/checkout');
+    if (!r.ok || !r.data.url) { setBusy(''); return setErr(r.data.error ?? 'We could not open the payment page.'); }
+    try { if (r.data.reference) window.sessionStorage.setItem('xenon.billing.pending', r.data.reference); } catch { /* ignore */ }
+    window.location.href = r.data.url;
+  }
+
+  async function manage() {
+    setBusy('manage'); setErr('');
+    const r = await post('/api/billing/paystack/manage');
+    setBusy('');
+    if (!r.ok || !r.data.url) return setErr(r.data.error ?? 'We could not open the payment options.');
+    window.open(r.data.url, '_blank', 'noopener');
+  }
+
+  async function check() {
+    let ref = '';
+    try { ref = window.sessionStorage.getItem('xenon.billing.ref') ?? ''; } catch { /* ignore */ }
+    if (!ref) return;
+    setBusy('check'); setErr('');
+    const r = await post('/api/billing/paystack/sync', { reference: ref });
+    setBusy('');
+    if (r.data.status === 'paid') { await load(); return; }
+    setNote(r.data.status === 'problem' ? 'Your payment went through but we could not match it to your account. Please contact support.' : 'Your payment is not confirmed yet. Please check again in a minute.');
+  }
 
   const card = 'rounded-2xl border border-slate-200 bg-white p-5';
 
@@ -85,7 +146,14 @@ export default function BillingPanel({ user }: { user: User }) {
       {err && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{err}</p>}
 
       {!sub || !st ? (
-        <div className={`${card} mt-5 text-sm text-slate-600`}>Your account is not on a paid plan yet. The {TRIAL_DAYS}-day free trial is for new stores, and your store will not be locked. Online subscription opens in the next update.</div>
+        <div className={`${card} mt-5 text-sm text-slate-600`}>
+          <p>Your account is not on a paid plan yet. The {TRIAL_DAYS}-day free trial is for new stores, and your store will not be locked.</p>
+          {waiting && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-blue-900">Confirming your payment with Paystack. This usually takes a few seconds.</p>}
+          {note && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-emerald-800" role="status">{note}</p>}
+          <button onClick={pay} disabled={busy === 'pay'} className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300">
+            {busy === 'pay' ? 'Opening payment...' : `Subscribe, ${naira(PLAN_PRICE)}/month`}
+          </button>
+        </div>
       ) : (
         <>
           <div className={`${card} mt-5`}>
@@ -119,11 +187,30 @@ export default function BillingPanel({ user }: { user: User }) {
               </p>
             </div>
 
+            {waiting && (
+              <div className="mt-5 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">
+                <p>Confirming your payment with Paystack. This usually takes a few seconds.</p>
+                {tries >= 5 && (
+                  <button onClick={check} disabled={busy === 'check'} className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60">
+                    {busy === 'check' ? 'Checking...' : 'Check payment status'}
+                  </button>
+                )}
+              </div>
+            )}
+            {note && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{note}</p>}
+
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <button disabled className="rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-500">
-                {st.status === 'trial' ? 'Subscribe now' : 'Renew subscription'}
-              </button>
-              <span className="text-xs text-slate-400">Online payment is being switched on. It will appear here in the next update.</span>
+              {(st.status !== 'active' || st.cancelsAtPeriodEnd) && (
+                <button onClick={pay} disabled={busy === 'pay'} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300">
+                  {busy === 'pay' ? 'Opening payment...' : st.status === 'trial' ? `Subscribe now, ${naira(PLAN_PRICE)}/month` : `Renew subscription, ${naira(PLAN_PRICE)}`}
+                </button>
+              )}
+              {sub.provider_subscription && (
+                <button onClick={manage} disabled={busy === 'manage'} className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                  {busy === 'manage' ? 'Opening...' : 'Manage payment options'}
+                </button>
+              )}
+              <span className="text-xs text-slate-400">Secure payment by Paystack. Cards renew automatically each month.</span>
             </div>
           </div>
 

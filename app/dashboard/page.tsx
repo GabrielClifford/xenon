@@ -141,6 +141,19 @@ export default function DashboardPage() {
     })();
   }, [user?.id, tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // coming back from the Paystack payment page: show Billing, which waits for Paystack's confirmation
+  useEffect(() => {
+    if (!user) return;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('billing') !== 'return') return;
+    try {
+      const ref = q.get('reference') || q.get('trxref') || window.sessionStorage.getItem('xenon.billing.pending') || '';
+      if (ref) window.sessionStorage.setItem('xenon.billing.ref', ref);
+    } catch { /* ignore */ }
+    window.history.replaceState({ tab: 'settings' }, '', '/dashboard#settings');
+    openBilling();
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function logout() {
     await createClient().auth.signOut();
     router.push('/');
