@@ -36,6 +36,11 @@ export async function POST(req: Request) {
     }),
   }).catch(() => null);
   const body = res ? ((await res.json().catch(() => ({}))) as { status?: boolean; message?: string; data?: { authorization_url?: string } }) : {};
-  if (!res || !res.ok || !body.data?.authorization_url) return json({ error: 'We could not open the payment page. Please try again.' }, 502);
+  if (!res || !res.ok || !body.data?.authorization_url) {
+    // Paystack's own message (for example "Invalid key" or "Plan not found") is safe to show and tells us what to fix
+    const why = res ? (body.message ?? `Paystack answered ${res.status}`) : 'Could not reach Paystack';
+    console.error('Paystack initialize failed:', why);
+    return json({ error: `We could not open the payment page. (${String(why).slice(0, 160)})` }, 502);
+  }
   return json({ url: body.data.authorization_url, reference });
 }
