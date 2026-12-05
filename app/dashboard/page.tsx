@@ -22,6 +22,7 @@ import MarketingPanel from '@/components/MarketingPanel';
 import SupportPanel from '@/components/SupportPanel';
 import SettingsPanel from '@/components/SettingsPanel';
 import CustomFieldsPanel from '@/components/CustomFieldsPanel';
+import BillingBanner, { BILLING_EVENT } from '@/components/BillingBanner';
 
 type Meta = { full_name?: string; phone?: string; role?: string; trade?: string };
 type NavId = Tab | 'analytics' | 'marketing' | 'templates' | 'support';
@@ -159,6 +160,13 @@ export default function DashboardPage() {
     setSearchOpen(false);
   }
 
+  // jump to Settings > Billing (used by the trial banner and the upgrade box)
+  function openBilling() {
+    try { window.sessionStorage.setItem('xenon.open.billing', '1'); setTimeout(() => window.sessionStorage.removeItem('xenon.open.billing'), 1500); } catch { /* ignore */ }
+    go('settings');
+    window.dispatchEvent(new Event(BILLING_EVENT));
+  }
+
   function openChannel(id: ChannelId) {
     setChannel(id);
     setTab('channels');
@@ -290,14 +298,14 @@ export default function DashboardPage() {
         {isArtisan && (
           <div className="mt-6 rounded-2xl bg-blue-50 p-4">
             <Crown className="h-6 w-6 text-blue-600" />
-            <p className="mt-2 font-display font-bold leading-tight">Upgrade to Pro Plan</p>
-            <p className="mt-1 text-xs text-slate-600">Unlock more features and grow bigger.</p>
-            <Link
-              href="/#pricing"
-              className="mt-3 block rounded-xl bg-blue-600 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700"
+            <p className="mt-2 font-display font-bold leading-tight">Xenon Professional</p>
+            <p className="mt-1 text-xs text-slate-600">₦15,000 per month. See your trial, renewal and receipts.</p>
+            <button
+              onClick={openBilling}
+              className="mt-3 block w-full rounded-xl bg-blue-600 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700"
             >
-              Upgrade now
-            </Link>
+              Manage billing
+            </button>
           </div>
         )}
 
@@ -401,6 +409,7 @@ export default function DashboardPage() {
         
         <main className="min-w-0 p-4 sm:p-8">
           <div className="mx-auto max-w-6xl">
+            <BillingBanner user={user} refreshKey={tab} onOpen={openBilling} />
             <div className={show('home')}>
               <DashboardOverview key={homeKey} user={user} isArtisan={isArtisan} onNavigate={setTab} />
             </div>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
-  ArrowLeft, Bell, Check, ChevronRight, ClipboardList, Copy, Database, FileText, Globe, KeyRound,
+  ArrowLeft, Bell, Check, ChevronRight, Copy, Database, FileText, Globe, KeyRound,
   Languages, LayoutGrid, Link2, Lock, MapPin, MousePointerClick, Percent, Receipt, Search, Share2,
   ShieldCheck, ShoppingCart, Store, Truck, User as UserIcon, Users, Wallet,
 } from 'lucide-react';
@@ -36,9 +36,11 @@ import CustomerEvents from './CustomerEventsPanel';
 import Roles from './RolesPanel';
 import GeneralPanel from '@/components/GeneralPanel';
 import PaymentsSettings from '@/components/PaymentsSettings';
+import BillingPanel from '@/components/BillingPanel';
+import { BILLING_EVENT } from '@/components/BillingBanner';
 
 type PageId =
-  | 'general' | 'plan' | 'billing' | 'users' | 'roles' | 'security' | 'payments' | 'checkout'
+  | 'general' | 'billing' | 'users' | 'roles' | 'security' | 'payments' | 'checkout'
   | 'accounts' | 'shipping' | 'taxes' | 'locations' | 'markets' | 'channels' | 'domains'
   | 'events' | 'notifications' | 'metafields' | 'languages' | 'privacy' | 'policies';
 
@@ -47,8 +49,7 @@ type Item = { id: PageId; label: string; icon: React.ElementType; sub?: boolean;
 
 const items: Item[] = [
   { id: 'general', label: 'General', icon: Store },
-  { id: 'plan', label: 'Plan', icon: ClipboardList, soon: 'See your current Xenon plan and compare plans. Online plan payments are coming once our payment setup is complete.' },
-  { id: 'billing', label: 'Billing', icon: Receipt, soon: 'Your Xenon invoices and payment history will show here.' },
+  { id: 'billing', label: 'Billing', icon: Receipt },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'roles', label: 'Roles', icon: KeyRound, sub: true },
   { id: 'security', label: 'Security', icon: ShieldCheck, sub: true },
@@ -2725,6 +2726,22 @@ export default function SettingsPanel({
     else setPage(null);
   }
 
+  // the dashboard banner and menu can open Billing directly
+  useEffect(() => {
+    function open() {
+      setPage('billing');
+      window.history.replaceState({ tab: 'settings', settingsPage: 'billing' }, '', '#settings');
+    }
+    try {
+      if (window.sessionStorage.getItem('xenon.open.billing') === '1') {
+        window.sessionStorage.removeItem('xenon.open.billing');
+        open();
+      }
+    } catch { /* ignore */ }
+    window.addEventListener(BILLING_EVENT, open);
+    return () => window.removeEventListener(BILLING_EVENT, open);
+  }, []);
+
   useEffect(() => {
     function onPop(e: PopStateEvent) {
       const st = e.state as { settingsPage?: PageId } | null;
@@ -2746,6 +2763,8 @@ export default function SettingsPanel({
     switch (current) {
        case 'general':
   return <GeneralPanel user={user} onUserChange={onUserChange} onNavigate={onNavigate} onGo={openPage} />;
+      case 'billing':
+        return <BillingPanel user={user} />;
       case 'users':
         return <UsersPage user={user} />;
       case 'security':
