@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { CheckCircle2, Clock, FileText, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { BILLING_CHANGED } from '@/components/BillingBanner';
+import { BILLING_CHANGED, BILLING_RENEW } from '@/components/BillingBanner';
 import { GRACE_DAYS, SUB_COLS, PLAN_NAME, PLAN_PRICE, TRIAL_DAYS, billingState, fmtDate, naira, plural, type Status, type SubRow } from '@/lib/billing';
 
 export type Payment = {
@@ -120,6 +120,15 @@ export default function BillingPanel({ user }: { user: User }) {
     try { if (r.data.reference) window.sessionStorage.setItem('xenon.billing.pending', r.data.reference); } catch { /* ignore */ }
     window.location.href = r.data.url;
   }
+
+  // the "Renew now" button in the banner starts the payment when this page is already showing
+  const payRef = useRef(pay);
+  payRef.current = pay;
+  useEffect(() => {
+    const go = () => { payRef.current?.(); };
+    window.addEventListener(BILLING_RENEW, go);
+    return () => window.removeEventListener(BILLING_RENEW, go);
+  }, []);
 
   async function manage() {
     setBusy('manage'); setErr('');

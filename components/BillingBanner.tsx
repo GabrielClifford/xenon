@@ -10,6 +10,8 @@ import { SUB_COLS, billingState, fmtDate, plural, type BillingState, type Status
 export const BILLING_EVENT = 'xenon:open-billing';
 /** Sent by the Billing page when the subscription changes (for example right after a payment is confirmed). */
 export const BILLING_CHANGED = 'xenon:billing-changed';
+/** Asks the Billing page (when it is already on screen) to open the payment page. */
+export const BILLING_RENEW = 'xenon:billing-renew';
 
 // Shows trial days left, or a warning when the subscription is past due or suspended.
 // Shows nothing for an active subscription.

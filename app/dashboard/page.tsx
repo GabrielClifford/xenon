@@ -22,7 +22,7 @@ import MarketingPanel from '@/components/MarketingPanel';
 import SupportPanel from '@/components/SupportPanel';
 import SettingsPanel from '@/components/SettingsPanel';
 import CustomFieldsPanel from '@/components/CustomFieldsPanel';
-import BillingBanner, { BILLING_EVENT } from '@/components/BillingBanner';
+import BillingBanner, { BILLING_EVENT, BILLING_RENEW } from '@/components/BillingBanner';
 import BillingPanel from '@/components/BillingPanel';
 import type { Status } from '@/lib/billing';
 
@@ -183,6 +183,12 @@ export default function DashboardPage() {
     try { window.sessionStorage.setItem('xenon.open.billing', '1'); setTimeout(() => window.sessionStorage.removeItem('xenon.open.billing'), 1500); } catch { /* ignore */ }
     go('settings');
     window.dispatchEvent(new Event(BILLING_EVENT));
+  }
+
+  // banner button: when the dashboard is locked the Billing page is already on screen, so go straight to payment
+  function bannerAction() {
+    if (billing === 'suspended') window.dispatchEvent(new Event(BILLING_RENEW));
+    else openBilling();
   }
 
   function openChannel(id: ChannelId) {
@@ -427,7 +433,7 @@ export default function DashboardPage() {
         
         <main className="min-w-0 p-4 sm:p-8">
           <div className="mx-auto max-w-6xl">
-            <BillingBanner user={user} refreshKey={tab} onOpen={openBilling} onStatus={setBilling} />
+            <BillingBanner user={user} refreshKey={tab} onOpen={bannerAction} onStatus={setBilling} />
             {billing === 'suspended' && (
               <div className="mx-auto max-w-3xl">
                 <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
