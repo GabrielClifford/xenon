@@ -150,7 +150,16 @@ export default function BillingPanel({ user }: { user: User }) {
       {!sub || !st ? (
         <div className={`${card} mt-5 text-sm text-slate-600`}>
           <p>Your account is not on a paid plan yet. The {TRIAL_DAYS}-day free trial is for new stores, and your store will not be locked.</p>
-          {waiting && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-blue-900">Confirming your payment with Paystack. This usually takes a few seconds.</p>}
+          {waiting && (
+            <div className="mt-3 rounded-xl bg-blue-50 p-3 text-blue-900">
+              <p>Confirming your payment with Paystack. This usually takes a few seconds.</p>
+              {tries >= 3 && (
+                <button onClick={check} disabled={busy === 'check'} className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60">
+                  {busy === 'check' ? 'Checking...' : 'Check payment status'}
+                </button>
+              )}
+            </div>
+          )}
           {note && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-emerald-800" role="status">{note}</p>}
           <button onClick={pay} disabled={busy === 'pay'} className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300">
             {busy === 'pay' ? 'Opening payment...' : `Subscribe, ${naira(PLAN_PRICE)}/month`}
@@ -192,7 +201,7 @@ export default function BillingPanel({ user }: { user: User }) {
             {waiting && (
               <div className="mt-5 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">
                 <p>Confirming your payment with Paystack. This usually takes a few seconds.</p>
-                {tries >= 5 && (
+                {tries >= 3 && (
                   <button onClick={check} disabled={busy === 'check'} className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60">
                     {busy === 'check' ? 'Checking...' : 'Check payment status'}
                   </button>
