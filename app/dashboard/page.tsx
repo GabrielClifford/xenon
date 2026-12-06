@@ -23,6 +23,8 @@ import SupportPanel from '@/components/SupportPanel';
 import SettingsPanel from '@/components/SettingsPanel';
 import CustomFieldsPanel from '@/components/CustomFieldsPanel';
 import BillingBanner, { BILLING_EVENT } from '@/components/BillingBanner';
+import BillingPanel from '@/components/BillingPanel';
+import type { Status } from '@/lib/billing';
 
 type Meta = { full_name?: string; phone?: string; role?: string; trade?: string };
 type NavId = Tab | 'analytics' | 'marketing' | 'templates' | 'support';
@@ -70,6 +72,7 @@ export default function DashboardPage() {
   const [homeKey, setHomeKey] = useState(0);
     const homeLoaded = useRef(0);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [billing, setBilling] = useState<Status | null>(null); // 'suspended' locks the dashboard except Billing
 
   useEffect(() => {
     const supabase = createClient();
@@ -145,8 +148,10 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
     const q = new URLSearchParams(window.location.search);
-    if (q.get('billing') !== 'return') return;
+    const mode = q.get('billing');
+    if (mode !== 'return' && mode !== 'open') return;
     try {
+      if (mode === 'open') throw new Error('no reference');
       const ref = q.get('reference') || q.get('trxref') || window.sessionStorage.getItem('xenon.billing.pending') || '';
       if (ref) window.sessionStorage.setItem('xenon.billing.ref', ref);
     } catch { /* ignore */ }
@@ -422,7 +427,17 @@ export default function DashboardPage() {
         
         <main className="min-w-0 p-4 sm:p-8">
           <div className="mx-auto max-w-6xl">
-            <BillingBanner user={user} refreshKey={tab} onOpen={openBilling} />
+            <BillingBanner user={user} refreshKey={tab} onOpen={openBilling} onStatus={setBilling} />
+            {billing === 'suspended' && (
+              <div className="mx-auto max-w-3xl">
+                <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
+                  <p className="font-semibold text-slate-900">Your dashboard is locked until your subscription is renewed.</p>
+                  <p className="mt-1">Your store is paused, but nothing has been deleted. Your products, orders, customers and settings are safe and return as soon as payment is confirmed.</p>
+                </div>
+                <BillingPanel user={user} />
+              </div>
+            )}
+            {billing !== 'suspended' && (<>
             <div className={show('home')}>
               <DashboardOverview key={homeKey} user={user} isArtisan={isArtisan} onNavigate={setTab} />
             </div>
@@ -492,6 +507,7 @@ export default function DashboardPage() {
                 <SettingsPanel user={user} onNavigate={setTab} onLogout={logout} onUserChange={setUser} />
               </div>
             )}
+            </>)}
 
           </div>
         </main>

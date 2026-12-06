@@ -4,24 +4,36 @@ import { useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { AlertTriangle, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { SUB_COLS, billingState, fmtDate, plural, type BillingState, type SubRow } from '@/lib/billing';
+import { SUB_COLS, billingState, fmtDate, plural, type BillingState, type Status, type SubRow } from '@/lib/billing';
 
 /** Opens Settings > Billing from anywhere in the dashboard. */
 export const BILLING_EVENT = 'xenon:open-billing';
+/** Sent by the Billing page when the subscription changes (for example right after a payment is confirmed). */
+export const BILLING_CHANGED = 'xenon:billing-changed';
 
 // Shows trial days left, or a warning when the subscription is past due or suspended.
 // Shows nothing for an active subscription.
-export default function BillingBanner({ user, refreshKey, onOpen }: { user: User; refreshKey: string; onOpen: () => void }) {
+export default function BillingBanner({ user, refreshKey, onOpen, onStatus }: { user: User; refreshKey: string; onOpen: () => void; onStatus?: (s: Status | null) => void }) {
   const supabase = useMemo(() => createClient(), []);
   const [st, setSt] = useState<BillingState | null>(null);
+
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    window.addEventListener(BILLING_CHANGED, bump);
+    return () => window.removeEventListener(BILLING_CHANGED, bump);
+  }, []);
 
   useEffect(() => {
     let live = true;
     supabase.from('xenon_subscriptions').select(SUB_COLS).eq('owner_id', user.id).maybeSingle().then(({ data }) => {
-      if (live) setSt(data ? billingState(data as SubRow) : null);
+      if (!live) return;
+      const next = data ? billingState(data as SubRow) : null;
+      setSt(next);
+      onStatus?.(next ? next.status : null);
     });
     return () => { live = false; };
-  }, [supabase, user.id, refreshKey]);
+  }, [supabase, user.id, refreshKey, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!st || st.status === 'active') return null;
 

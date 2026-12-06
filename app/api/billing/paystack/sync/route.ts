@@ -1,4 +1,5 @@
 import { applyCharge } from '@/lib/billingCore';
+import { sendPaymentEmails } from '@/lib/billingMail';
 import { json, paystackApi, paystackEnv, signedInUser, supabaseStore } from '@/lib/billingServer';
 
 
@@ -18,5 +19,6 @@ export async function POST(req: Request) {
   if (!v) return json({ status: 'pending' });
   if (v.ownerId !== user.id) return json({ error: 'Payment reference not found.' }, 404);
   const outcome = await applyCharge(supabaseStore(), api, v, env.plan, new Date());
+  if (outcome === 'activated') await sendPaymentEmails().catch(() => 0);
   return json({ status: outcome === 'activated' || outcome === 'already_applied' ? 'paid' : v.status === 'success' ? 'problem' : 'pending' });
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { CheckCircle2, Clock, FileText, ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { BILLING_CHANGED } from '@/components/BillingBanner';
 import { GRACE_DAYS, SUB_COLS, PLAN_NAME, PLAN_PRICE, TRIAL_DAYS, billingState, fmtDate, naira, plural, type Status, type SubRow } from '@/lib/billing';
 
 export type Payment = {
@@ -94,6 +95,11 @@ export default function BillingPanel({ user }: { user: User }) {
     const t = setTimeout(() => { setTries((n) => n + 1); load(); }, 3000);
     return () => clearTimeout(t);
   }, [waiting, tries, sub, load]);
+
+  // let the dashboard banner and lock know the subscription may have changed
+  useEffect(() => {
+    if (sub !== undefined) window.dispatchEvent(new Event(BILLING_CHANGED));
+  }, [sub?.paid_through, sub?.cancel_at_period_end]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function token() {
     const { data } = await supabase.auth.getSession();
