@@ -35,7 +35,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/dashboard`,
+          emailRedirectTo: `${window.location.origin}/welcome`,
           data: {
             full_name: String(form.get('name') ?? '').trim(),
             phone: String(form.get('phone') ?? '').trim(),
@@ -56,7 +56,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         return;
       }
       if (data.session) {
-        router.push('/dashboard');
+        router.push('/welcome');
         router.refresh();
         return;
       }
@@ -92,7 +92,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         {isSignup ? 'Create your account' : 'Welcome back'}
       </h1>
       <p className="mt-1 text-sm text-slate-500">
-        {isSignup ? 'Create your Xenon account and launch your business website in minutes.' : 'Log in to your Xenon account.'}
+        {isSignup ? 'Create your Xenon account and launch your online store in minutes. Try it free for 14 days, no card needed.' : 'Log in to your Xenon account.'}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-3">
