@@ -102,7 +102,9 @@ export default function BillingPanel({ user }: { user: User }) {
 
   async function post(path: string, body?: object) {
     const res = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
-    return { ok: res.ok, data: (await res.json().catch(() => ({}))) as { url?: string; reference?: string; error?: string; status?: string } };
+    const data = (await res.json().catch(() => ({}))) as { url?: string; reference?: string; error?: string; status?: string };
+    if (!res.ok && !data.error) data.error = `Something went wrong on our side (error ${res.status}). Please try again.`;
+    return { ok: res.ok, data };
   }
 
   async function pay() {

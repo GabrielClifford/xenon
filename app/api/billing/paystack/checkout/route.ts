@@ -8,7 +8,7 @@ import { randomUUID } from 'crypto';
 
 // Starts a Paystack payment for the signed-in owner's Xenon subscription. This only creates the payment page:
 // the subscription is switched on later, by the signed webhook, once Paystack confirms the money.
-export async function POST(req: Request) {
+async function start(req: Request) {
   const env = paystackEnv();
   if (!env) return json({ error: 'Online payment is not switched on yet.' }, 503);
   const user = await signedInUser(req);
@@ -43,4 +43,15 @@ export async function POST(req: Request) {
     return json({ error: `We could not open the payment page. (${String(why).slice(0, 160)})` }, 502);
   }
   return json({ url: body.data.authorization_url, reference });
+}
+
+export async function POST(req: Request) {
+  try {
+    return await start(req);
+  } catch (e) {
+    // anything unexpected (for example a billing table missing in the database) is shown as text instead of a blank failure
+    const why = e instanceof Error ? e.message : 'unknown error';
+    console.error('Billing checkout failed:', why);
+    return json({ error: `We could not open the payment page. (${why.slice(0, 160)})` }, 500);
+  }
 }
