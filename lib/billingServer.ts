@@ -80,10 +80,14 @@ export function paystackApi(secret: string): PaystackApi {
       return readVerified(r.body.data);
     },
     async subscriptionFor(customerCode, planCode) {
-      const r = await call(secret, `/subscription?customer=${encodeURIComponent(customerCode)}`);
-      const list = Array.isArray(r.body.data) ? (r.body.data as Record<string, unknown>[]) : [];
-      const hit = list.find((s) => (s.plan as Record<string, unknown> | undefined)?.plan_code === planCode && s.status === 'active') ?? list.find((s) => (s.plan as Record<string, unknown> | undefined)?.plan_code === planCode);
-      return hit && typeof hit.subscription_code === 'string' && typeof hit.email_token === 'string' ? { code: hit.subscription_code, token: hit.email_token } : null;
+      // the customer record lists their subscriptions, with the code and token needed to manage or cancel them
+      const r = await call(secret, `/customer/${encodeURIComponent(customerCode)}`);
+      const data = (r.body.data ?? {}) as Record<string, unknown>;
+      const list = Array.isArray(data.subscriptions) ? (data.subscriptions as Record<string, unknown>[]) : [];
+      const usable = list.filter((x) => typeof x.subscription_code === 'string' && typeof x.email_token === 'string' && x.status === 'active');
+      const planOf = (x: Record<string, unknown>) => (typeof x.plan === 'object' && x.plan ? (x.plan as Record<string, unknown>).plan_code : x.plan_code);
+      const hit = usable.find((x) => planOf(x) === planCode) ?? usable[usable.length - 1];
+      return hit ? { code: hit.subscription_code as string, token: hit.email_token as string } : null;
     },
     async disable(code, token) {
       await call(secret, '/subscription/disable', { method: 'POST', body: JSON.stringify({ code, token }) });
@@ -99,3 +103,20 @@ export async function signedInUser(req: Request): Promise<{ id: string; email: s
 }
 
 export const json = (body: Record<string, unknown>, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+/** Fills in the subscription code for owners who paid but whose code never arrived. Run by the daily job. */
+export async function backfillSubscriptions(secret: string, db: SupabaseClient = admin()): Promise<number> {
+  const plan = process.env.XENON_PAYSTACK_PLAN_CODE ?? '';
+  const api = paystackApi(secret);
+  const { data } = await db.from('xenon_subscriptions').select('owner_id,provider_customer').not('provider_customer', 'is', null).is('provider_subscription', null);
+  let n = 0;
+  for (const row of data ?? []) {
+    try {
+      const sub = await api.subscriptionFor(row.provider_customer as string, plan);
+      if (!sub) continue;
+      await db.from('xenon_subscriptions').update({ provider_subscription: sub.code, provider_email_token: sub.token, updated_at: new Date().toISOString() }).eq('owner_id', row.owner_id);
+      n++;
+    } catch (e) { console.error('subscription backfill failed', e); }
+  }
+  return n;
+}
