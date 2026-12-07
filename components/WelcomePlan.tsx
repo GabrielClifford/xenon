@@ -78,31 +78,31 @@ export default function WelcomePlan() {
 
   return (
     <div className="grid overflow-hidden rounded-3xl border border-white/10 shadow-2xl shadow-blue-950/60 md:grid-cols-[1.15fr_1fr]">
-      <section className="relative overflow-hidden p-7 sm:p-10" style={{ backgroundImage: 'linear-gradient(160deg, #071a45 0%, #0a2a7a 100%)' }}>
+      <section className="relative overflow-hidden p-6 md:p-8" style={{ backgroundImage: 'linear-gradient(160deg, #071a45 0%, #0a2a7a 100%)' }}>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-400/15 px-3 py-1.5 text-sm font-semibold text-sky-300"><Zap className="h-4 w-4" /> Get Started Free</span>
-        <h1 className="mt-5 text-4xl font-bold leading-[1.1] sm:text-5xl">
+        <h1 className="mt-4 text-4xl font-bold leading-[1.1] md:text-[2.5rem]">
           Start free for <span className="text-sky-400">{TRIAL_DAYS} days</span>, then {naira(PLAN_PRICE)} a month
         </h1>
-        <p className="mt-5 max-w-md text-base text-slate-300">Build and launch your online store. No setup fees, no hidden charges.</p>
+        <p className="mt-3 max-w-md text-sm text-slate-300">Build and launch your online store. No setup fees, no hidden charges.</p>
 
-        <ul className="relative z-10 mt-8 space-y-5">
+        <ul className="relative z-10 mt-5 space-y-3">
           {POINTS.map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex items-center gap-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-500/25 text-white"><Icon className="h-5 w-5" /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-500/25 text-white"><Icon className="h-5 w-5" /></span>
               <span><span className="block font-semibold">{title}</span><span className="block text-sm text-slate-300">{text}</span></span>
             </li>
           ))}
         </ul>
-        <div className="h-24 sm:h-28" />
+        <div className="h-24 md:h-6" />
         <Bag />
       </section>
 
-      <section className="bg-white p-7 text-slate-900 sm:p-10">
+      <section className="bg-white p-6 text-slate-900 md:p-8">
         <span className="inline-block rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-blue-600">Your plan</span>
-        <h2 className="mt-3 text-3xl font-bold">{PLAN_NAME}</h2>
+        <h2 className="mt-2 text-3xl font-bold">{PLAN_NAME}</h2>
         <p className="mt-1 text-lg text-slate-500">{naira(PLAN_PRICE)} per month after your free trial</p>
 
-        <ul className="mt-6 space-y-3.5">
+        <ul className="mt-4 space-y-2.5">
           {FEATURES.map((f) => (
             <li key={f} className="flex items-center gap-3">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
@@ -113,12 +113,12 @@ export default function WelcomePlan() {
 
         <button
           onClick={() => router.push('/dashboard')}
-          className="mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-4 text-base font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:brightness-110"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:brightness-110"
         >
           Start free trial <ArrowRight className="h-5 w-5" />
         </button>
 
-        <div className="my-5 flex items-center gap-3 text-sm text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
+        <div className="my-3 flex items-center gap-3 text-sm text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
         <p className="flex items-start justify-center gap-2 text-center text-sm text-slate-500">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <span>No payment today. Try out all features for {TRIAL_DAYS} days. Cancel anytime.</span>
