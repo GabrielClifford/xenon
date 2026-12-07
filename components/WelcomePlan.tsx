@@ -26,7 +26,7 @@ const POINTS = [
 // a glowing shopping bag, drawn in SVG
 function Bag() {
   return (
-    <div className="pointer-events-none absolute -bottom-2 right-2 hidden h-52 w-52 sm:block md:h-60 md:w-60" aria-hidden="true">
+    <div className="pointer-events-none absolute -bottom-3 right-2 hidden h-48 w-48 md:block md:h-56 md:w-56" aria-hidden="true">
       <svg viewBox="0 0 200 200" className="h-full w-full">
         <defs>
           <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#60a5fa" /><stop offset="1" stopColor="#1d4ed8" /></linearGradient>
@@ -47,6 +47,7 @@ export default function WelcomePlan() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [ready, setReady] = useState(false);
+  const [all, setAll] = useState(false); // phones show the 4 main features until opened
 
   useEffect(() => {
     let live = true;
@@ -78,14 +79,14 @@ export default function WelcomePlan() {
 
   return (
     <div className="grid overflow-hidden rounded-3xl border border-white/10 shadow-2xl shadow-blue-950/60 md:grid-cols-[1.15fr_1fr]">
-      <section className="relative overflow-hidden p-6 md:p-8" style={{ backgroundImage: 'linear-gradient(160deg, #071a45 0%, #0a2a7a 100%)' }}>
+      <section className="relative overflow-hidden px-5 pb-6 pt-5 md:p-8" style={{ backgroundImage: 'linear-gradient(160deg, #071a45 0%, #0a2a7a 100%)' }}>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-400/15 px-3 py-1.5 text-sm font-semibold text-sky-300"><Zap className="h-4 w-4" /> Get Started Free</span>
-        <h1 className="mt-4 text-4xl font-bold leading-[1.1] md:text-[2.5rem]">
+        <h1 className="mt-4 text-[2rem] font-bold leading-[1.12] sm:text-4xl md:text-[2.5rem]">
           Start free for <span className="text-sky-400">{TRIAL_DAYS} days</span>, then {naira(PLAN_PRICE)} a month
         </h1>
-        <p className="mt-3 max-w-md text-sm text-slate-300">Build and launch your online store. No setup fees, no hidden charges.</p>
+        <p className="mt-3 hidden max-w-md text-sm text-slate-300 md:block">Build and launch your online store. No setup fees, no hidden charges.</p>
 
-        <ul className="relative z-10 mt-5 space-y-3">
+        <ul className="relative z-10 mt-5 hidden space-y-3 md:block">
           {POINTS.map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex items-center gap-4">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-500/25 text-white"><Icon className="h-5 w-5" /></span>
@@ -93,23 +94,25 @@ export default function WelcomePlan() {
             </li>
           ))}
         </ul>
-        <div className="h-24 md:h-6" />
+        <div className="hidden md:block md:h-8" />
         <Bag />
       </section>
 
-      <section className="bg-white p-6 text-slate-900 md:p-8">
+      <section className="bg-white px-5 pb-6 pt-5 text-slate-900 md:p-8">
         <span className="inline-block rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-blue-600">Your plan</span>
         <h2 className="mt-2 text-3xl font-bold">{PLAN_NAME}</h2>
         <p className="mt-1 text-lg text-slate-500">{naira(PLAN_PRICE)} per month after your free trial</p>
 
         <ul className="mt-4 space-y-2.5">
-          {FEATURES.map((f) => (
-            <li key={f} className="flex items-center gap-3">
+          {FEATURES.map((f, i) => (
+            <li key={f} className={`items-center gap-3 ${i < 4 || all ? 'flex' : 'hidden md:flex'}`}>
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
               {f}
             </li>
           ))}
         </ul>
+
+        <button type="button" onClick={() => setAll(true)} className={`mt-3 text-sm font-semibold text-blue-600 md:hidden ${all ? 'hidden' : ''}`}>See all {FEATURES.length} features</button>
 
         <button
           onClick={() => router.push('/dashboard')}
@@ -118,12 +121,12 @@ export default function WelcomePlan() {
           Start free trial <ArrowRight className="h-5 w-5" />
         </button>
 
-        <div className="my-3 flex items-center gap-3 text-sm text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
+        <div className="my-3 hidden items-center gap-3 text-sm text-slate-400 md:flex"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
         <p className="flex items-start justify-center gap-2 text-center text-sm text-slate-500">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <span>No payment today. Try out all features for {TRIAL_DAYS} days. Cancel anytime.</span>
         </p>
-        <p className="mt-2 text-center text-xs text-slate-400">Your {TRIAL_DAYS} days start when you create your store.</p>
+        <p className="mt-2 hidden text-center text-xs text-slate-400 md:block">Your {TRIAL_DAYS} days start when you create your store.</p>
       </section>
     </div>
   );
