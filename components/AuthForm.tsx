@@ -8,10 +8,10 @@ import { createClient } from '@/lib/supabase/client';
 import { businessCategories } from '@/data/providers';
 
 const field =
-  'w-full rounded-2xl border border-blue-400/25 bg-[#0b1a44]/70 py-3 pl-12 pr-4 text-[15px] sm:py-4 text-white placeholder:text-slate-300/80 outline-none transition focus:border-sky-400 focus:bg-[#0e2258]/80';
+  'w-full rounded-2xl border border-blue-400/25 bg-[#0b1a44]/70 py-3 pl-12 pr-4 text-[15px] text-white placeholder:text-slate-300/80 outline-none transition focus:border-sky-400 focus:bg-[#0e2258]/80';
 const icon = 'pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sky-200/90';
 const card =
-  'mx-auto w-full max-w-md rounded-[2rem] border border-blue-400/40 p-5 shadow-[0_0_50px_rgba(37,99,235,0.35)] backdrop-blur-md sm:p-9';
+  'mx-auto w-full max-w-md rounded-[2rem] border border-blue-400/40 p-5 shadow-[0_0_50px_rgba(37,99,235,0.35)] backdrop-blur-md';
 const cardBg = { backgroundImage: 'linear-gradient(160deg, rgba(23,52,130,0.55), rgba(5,14,48,0.75))' };
 
 // Every new account is a business owner. The stored value stays 'artisan'
@@ -94,14 +94,14 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   return (
     <div className={card} style={cardBg}>
-      <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-4xl">
+      <h1 className="font-display text-2xl font-bold leading-tight text-white">
         {isSignup ? 'Create your account' : 'Welcome back'}
       </h1>
-      <p className="mt-2 text-sm leading-snug text-slate-200 sm:text-base">
+      <p className="mt-2 text-sm leading-snug text-slate-200">
         {isSignup ? 'Create your Xenon account and launch your online store in minutes. Try it free for 14 days, no card needed.' : 'Log in to your Xenon account.'}
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-3 sm:mt-7 sm:space-y-4">
+      <form onSubmit={handleSubmit} className="mt-5 space-y-3">
         {isSignup && <div className="relative"><User className={icon} /><input required name="name" placeholder="Full name" className={field} /></div>}
         <div className="relative"><Mail className={icon} /><input required type="email" name="email" placeholder="Email address" className={field} /></div>
         {isSignup && <div className="relative"><Phone className={icon} /><input required name="phone" placeholder="Phone number" className={field} /></div>}
@@ -133,13 +133,13 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-3.5 text-base font-semibold sm:py-4 text-white shadow-lg shadow-blue-500/30 transition hover:brightness-110 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:brightness-110 disabled:opacity-60"
         >
           {loading ? 'Please wait...' : <>{isSignup ? 'Create account' : 'Log in'} <ArrowRight className="h-5 w-5" /></>}
         </button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-slate-100 sm:mt-7 sm:text-base">
+      <p className="mt-5 text-center text-sm text-slate-100">
         {isSignup ? 'Already have an account? ' : "Don't have an account? "}
         <Link
           href={isSignup ? '/login' : '/signup'}
