@@ -1,13 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import { ArrowRight, Briefcase, ChevronDown, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { businessCategories } from '@/data/providers';
 
 const field =
-  'w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-400 outline-none transition focus:border-sky-400 focus:bg-white/10';
+  'w-full rounded-2xl border border-blue-400/25 bg-[#0b1a44]/70 py-4 pl-12 pr-4 text-[15px] text-white placeholder:text-slate-300/80 outline-none transition focus:border-sky-400 focus:bg-[#0e2258]/80';
+const icon = 'pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sky-200/90';
+const card =
+  'mx-auto w-full max-w-md rounded-[2rem] border border-blue-400/40 p-7 shadow-[0_0_50px_rgba(37,99,235,0.35)] backdrop-blur-md sm:p-9';
+const cardBg = { backgroundImage: 'linear-gradient(160deg, rgba(23,52,130,0.55), rgba(5,14,48,0.75))' };
 
 // Every new account is a business owner. The stored value stays 'artisan'
 // so existing accounts and the dashboard (isArtisan) keep working.
@@ -19,6 +24,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [checkEmail, setCheckEmail] = useState(false);
+  const [showPw, setShowPw] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -76,7 +82,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   if (checkEmail) {
     return (
-      <div className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl shadow-blue-950/50 backdrop-blur">
+      <div className={`${card} text-center`} style={cardBg}>
         <p className="font-display text-2xl font-bold text-white">Check your email</p>
         <p className="mt-3 text-sm leading-relaxed text-slate-300">
           We sent a confirmation link to your email address. Click it to finish creating your account.
@@ -87,45 +93,53 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 shadow-2xl shadow-blue-950/50 backdrop-blur">
-      <h1 className="font-display text-2xl font-bold text-white">
+    <div className={card} style={cardBg}>
+      <h1 className="font-display text-3xl font-bold leading-tight text-white sm:text-4xl">
         {isSignup ? 'Create your account' : 'Welcome back'}
       </h1>
-      <p className="mt-1 text-sm text-slate-300">
+      <p className="mt-2 text-base leading-snug text-slate-200">
         {isSignup ? 'Create your Xenon account and launch your online store in minutes. Try it free for 14 days, no card needed.' : 'Log in to your Xenon account.'}
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-3">
-        {isSignup && <input required name="name" placeholder="Full name" className={field} />}
-        <input required type="email" name="email" placeholder="Email address" className={field} />
-        {isSignup && <input required name="phone" placeholder="Phone number" className={field} />}
+      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+        {isSignup && <div className="relative"><User className={icon} /><input required name="name" placeholder="Full name" className={field} /></div>}
+        <div className="relative"><Mail className={icon} /><input required type="email" name="email" placeholder="Email address" className={field} /></div>
+        {isSignup && <div className="relative"><Phone className={icon} /><input required name="phone" placeholder="Phone number" className={field} /></div>}
         {isSignup && (
-          <select required name="trade" defaultValue="" className={field}>
+          <div className="relative"><Briefcase className={icon} />
+          <select required name="trade" defaultValue="" className={`${field} appearance-none pr-12`}>
             <option value="" disabled className="text-slate-900">What type of business do you run?</option>
             {businessCategories.map((t) => <option key={t} className="text-slate-900">{t}</option>)}
           </select>
+          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sky-200/90" /></div>
         )}
-        <input
-          required
-          type="password"
-          name="password"
-          minLength={8}
-          placeholder="Password (at least 8 characters)"
-          className={field}
-        />
+        <div className="relative">
+          <Lock className={icon} />
+          <input
+            required
+            type={showPw ? 'text' : 'password'}
+            name="password"
+            minLength={8}
+            placeholder="Password (at least 8 characters)"
+            className={`${field} pr-12`}
+          />
+          <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'} className="absolute right-4 top-1/2 -translate-y-1/2 text-sky-200/90 hover:text-white">
+            {showPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+          </button>
+        </div>
 
         {error && <p className="rounded-lg border border-red-400/30 bg-red-500/15 px-3 py-2 text-sm text-red-200">{error}</p>}
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-xl bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:brightness-110 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-4 text-base font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:brightness-110 disabled:opacity-60"
         >
-          {loading ? 'Please wait...' : isSignup ? 'Create account' : 'Log in'}
+          {loading ? 'Please wait...' : <>{isSignup ? 'Create account' : 'Log in'} <ArrowRight className="h-5 w-5" /></>}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-300">
+      <p className="mt-7 text-center text-base text-slate-100">
         {isSignup ? 'Already have an account? ' : "Don't have an account? "}
         <Link
           href={isSignup ? '/login' : '/signup'}

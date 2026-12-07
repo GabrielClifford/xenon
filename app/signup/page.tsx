@@ -3,7 +3,7 @@ import AuthForm from '@/components/AuthForm';
 
 export default function SignupPage() {
   return (
-    <AuthShell>
+    <AuthShell variant="signup">
       <AuthForm mode="signup" />
     </AuthShell>
   );
