@@ -1,15 +1,10 @@
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import AuthShell from '@/components/AuthShell';
 import AuthForm from '@/components/AuthForm';
 
 export default function LoginPage() {
   return (
-    <>
-      <Navbar />
-      <main className="px-5 pb-24 pt-32">
-        <AuthForm mode="login" />
-      </main>
-      <Footer />
-    </>
+    <AuthShell>
+      <AuthForm mode="login" />
+    </AuthShell>
   );
 }
