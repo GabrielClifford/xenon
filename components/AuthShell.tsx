@@ -108,11 +108,11 @@ export default function AuthShell({ children, wide = false, variant = 'login' }:
         </>
       )}
 
-      <div className="relative z-10 px-4 py-4 sm:px-6">
-        <div className={`mx-auto flex items-center ${wide ? 'max-w-5xl' : 'max-w-md'}`}>
+      <div className="relative z-10 px-4 py-3 sm:px-6">
+        <div className={`mx-auto flex items-center ${wide ? 'max-w-4xl' : 'max-w-md'}`}>
           <Link href="/" className="flex items-center gap-3 text-2xl font-semibold tracking-tight"><XenonMark className="h-10 w-10" /> Xenon</Link>
         </div>
-        <div className={`mx-auto mt-5 pb-12 ${wide ? 'max-w-5xl' : 'max-w-md'}`}>{children}</div>
+        <div className={`mx-auto ${variant === 'plan' ? 'mt-2 pb-6 sm:mt-3' : 'mt-5 pb-12'} ${wide ? 'max-w-4xl' : 'max-w-md'}`}>{children}</div>
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Start your free trial | Xenon', robo
 // Shown once, right after a new account is created. Signed-in owners who already have a store go straight to the dashboard.
 export default function WelcomePage() {
   return (
-    <AuthShell variant="plan">
+    <AuthShell wide variant="plan">
       <WelcomePlan />
     </AuthShell>
   );
