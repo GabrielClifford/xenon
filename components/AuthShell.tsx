@@ -64,7 +64,7 @@ function Dots({ className }: { className: string }) {
 export default function AuthShell({ children, wide = false, variant = 'login' }: { children: ReactNode; wide?: boolean; variant?: 'login' | 'signup' | 'plan' }) {
   return (
     <div
-      className="relative min-h-screen overflow-hidden text-white"
+      className="relative min-h-[100dvh] overflow-hidden text-white"
       style={{
         backgroundColor: '#020817',
         backgroundImage:
@@ -108,11 +108,11 @@ export default function AuthShell({ children, wide = false, variant = 'login' }:
         </>
       )}
 
-      <div className="relative z-10 px-4 py-3 sm:px-6">
+      <div className={`relative z-10 px-4 py-3 sm:px-6 ${variant === 'plan' ? 'flex min-h-[100dvh] flex-col' : ''}`}>
         <div className={`mx-auto flex items-center ${wide ? 'max-w-4xl' : 'max-w-md'}`}>
           <Link href="/" className="flex items-center gap-3 text-2xl font-semibold tracking-tight"><XenonMark className="h-10 w-10" /> Xenon</Link>
         </div>
-        <div className={`mx-auto ${variant === 'plan' ? 'mt-2 pb-6 sm:mt-3' : 'mt-5 pb-12'} ${wide ? 'max-w-4xl' : 'max-w-md'}`}>{children}</div>
+        <div className={`mx-auto ${variant === 'plan' ? 'flex w-full flex-1 items-center pb-8' : 'mt-5 pb-12'} ${wide ? 'max-w-4xl' : 'max-w-md'}`}>{children}</div>
       </div>
     </div>
   );
