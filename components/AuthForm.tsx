@@ -137,6 +137,13 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         >
           {loading ? 'Please wait...' : <>{isSignup ? 'Create account' : 'Log in'} <ArrowRight className="h-5 w-5" /></>}
         </button>
+        {isSignup && (
+          <p className="text-center text-xs leading-relaxed text-slate-300">
+            By creating an account you agree to our{' '}
+            <Link href="/terms" className="font-semibold text-sky-400 hover:underline">Terms</Link> and{' '}
+            <Link href="/privacy" className="font-semibold text-sky-400 hover:underline">Privacy Policy</Link>.
+          </p>
+        )}
       </form>
 
       <p className="mt-5 text-center text-sm text-slate-100">
