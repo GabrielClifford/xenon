@@ -31,7 +31,13 @@ export default function Footer() {
           <Link href="/signup" className="hover:text-white">Sign up</Link>
         </nav>
       </div>
-      <div className="border-t border-white/10 py-5 text-center text-xs">
+      <div className="border-t border-white/10 px-5 py-5 text-center text-xs">
+        <nav className="mb-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label="Legal">
+          <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+          <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+          <Link href="/refund" className="hover:text-white">Refund Policy</Link>
+          <a href="mailto:support@xenonofficial.com" className="hover:text-white">support@xenonofficial.com</a>
+        </nav>
         © 2026 Xenon. All rights reserved.
       </div>
     </footer>
