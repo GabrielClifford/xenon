@@ -170,7 +170,7 @@ export default function HomePage() {
 
       {/* Footer */}
       <footer className="border-t border-white/10">
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link href="/" className="flex items-center gap-2">
               <Logo />
@@ -194,6 +194,15 @@ export default function HomePage() {
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li><Link href="/signup" className="hover:text-white">Create your store</Link></li>
               <li><Link href="/login" className="hover:text-white">Sign in</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Legal</p>
+            <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <li><Link href="/terms" className="hover:text-white">Terms of Service</Link></li>
+              <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+              <li><Link href="/refund" className="hover:text-white">Refund Policy</Link></li>
+              <li><a href="mailto:support@xenonofficial.com" className="hover:text-white">support@xenonofficial.com</a></li>
             </ul>
           </div>
         </div>
