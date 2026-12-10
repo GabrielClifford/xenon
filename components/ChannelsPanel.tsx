@@ -5,8 +5,9 @@ import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { channels, loadSources, sourceLabels, type ChannelId, type SourceCount } from '@/lib/channels';
 import { PageSkeleton } from '@/components/Skeleton';
+import WhatsAppChannel from '@/components/channels/WhatsAppChannel';
 
-type Biz = { id: string; slug: string; published: boolean };
+type Biz = { id: string; slug: string; published: boolean; name?: string };
 
 const card = 'rounded-2xl border border-slate-200 bg-white shadow-sm';
 
@@ -28,7 +29,7 @@ export default function ChannelsPanel({
     (async () => {
       const { data } = await supabase
         .from('businesses')
-        .select('id,slug,published')
+        .select('id,slug,published,name')
         .eq('owner_id', user.id)
         .maybeSingle();
       const b = (data as Biz | null) ?? null;
@@ -52,6 +53,8 @@ export default function ChannelsPanel({
       </div>
     );
   }
+
+  if (channel === 'whatsapp') return <WhatsAppChannel biz={biz} onBack={() => onSelect('website')} />;
 
   const current = channels.find((c) => c.id === channel) ?? channels[0];
   const origin = window.location.origin;
@@ -119,16 +122,6 @@ export default function ChannelsPanel({
           >
             {copied ? 'Copied!' : 'Copy link'}
           </button>
-          {current.id === 'whatsapp' && (
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(`Check out my website: ${link}`)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            >
-              Share on WhatsApp
-            </a>
-          )}
         </div>
         <p className="mt-4 text-sm text-slate-500">{current.tip}</p>
       </div>

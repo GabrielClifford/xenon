@@ -7,6 +7,7 @@ import { allSoldOut, hasVariants, lowestPrice, pricesDiffer, type Variant } from
 import { productHref } from '@/lib/store/collections';
 import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { tagOrderChannel } from '@/lib/channelTrack';
 import { clearCheckoutSession, saveCheckout } from '@/lib/shop/saveCheckout';
 import { defaultOptions, type CheckoutOptions, type FieldMode } from '@/lib/checkout';
 import { defaultAccounts, type AccountsOptions } from '@/lib/accounts';
@@ -519,6 +520,7 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
     setBusy(false);
     if (err) return setError(err.message);
     clearCheckoutSession(); // the order is placed, so this cart is no longer abandoned
+    void tagOrderChannel(shop.businessId, data?.order_number, form.phone);
 
     const digits = form.phone.replace(/\D/g, '') || 'customer';
     const pay: PayResult = {

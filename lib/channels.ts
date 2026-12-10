@@ -38,3 +38,46 @@ export async function loadSources(supabase: SupabaseClient, businessId: string):
   }
   return sourceOrder.map((s) => ({ source: s, visits: counts.get(s) ?? 0 }));
 }
+
+// ---------- Sales channel pages (stats, saved settings) ----------
+
+export type Totals = { visits: number; chats: number; orders: number; revenue: number };
+export type DayPoint = Totals & { d: string };
+export type ChannelStats = { days: number; current: Totals; previous: Totals; series: DayPoint[] };
+
+const zero: Totals = { visits: 0, chats: 0, orders: 0, revenue: 0 };
+const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const totals = (t: unknown): Totals => {
+  const o = (t && typeof t === 'object' ? t : {}) as Record<string, unknown>;
+  return { visits: num(o.visits), chats: num(o.chats), orders: num(o.orders), revenue: num(o.revenue) };
+};
+
+export async function loadStats(supabase: SupabaseClient, businessId: string, channel: ChannelId, days: number): Promise<ChannelStats> {
+  const { data, error } = await supabase.rpc('channel_stats', { p_business: businessId, p_channel: channel, p_days: days });
+  if (error) throw error;
+  const o = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  const series = Array.isArray(o.series) ? (o.series as Record<string, unknown>[]).map((p) => ({ d: String(p.d), ...totals(p) })) : [];
+  return { days, current: totals(o.current ?? zero), previous: totals(o.previous ?? zero), series };
+}
+
+/** Percent change against the previous period. null when there was nothing before (shown as a dash). */
+export function change(now: number, before: number): number | null {
+  if (before === 0) return now === 0 ? 0 : null;
+  return Math.round(((now - before) / before) * 100);
+}
+
+export type SavedChannel = { enabled: boolean; settings: unknown };
+
+export async function loadChannel(supabase: SupabaseClient, businessId: string, channel: ChannelId): Promise<SavedChannel> {
+  const { data, error } = await supabase.from('sales_channels').select('enabled,settings').eq('business_id', businessId).eq('channel', channel).maybeSingle();
+  if (error) throw error;
+  return { enabled: !!data?.enabled, settings: data?.settings ?? {} };
+}
+
+export async function saveChannel(supabase: SupabaseClient, businessId: string, channel: ChannelId, enabled: boolean, settings: unknown) {
+  const { error } = await supabase.from('sales_channels').upsert(
+    { business_id: businessId, channel, enabled, settings, updated_at: new Date().toISOString() },
+    { onConflict: 'business_id,channel' },
+  );
+  if (error) throw error;
+}

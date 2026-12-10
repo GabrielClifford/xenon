@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { admin } from '@/lib/notifications/server';
 import { billingState, type SubRow } from '@/lib/billing';
+import WhatsAppWidget from '@/components/store/WhatsAppWidget';
 
 // Server side. If the store owner's Xenon subscription has run out (trial or payment, plus the 3 days of grace),
 // visitors see a "temporarily unavailable" page instead of the store. Nothing is deleted.
@@ -20,7 +21,7 @@ async function isSuspended(slug: string): Promise<boolean> {
 
 export default async function StoreGate({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
   const { slug } = await params;
-  if (!(await isSuspended(slug))) return children;
+  if (!(await isSuspended(slug))) return <>{children}<Suspense fallback={null}><WhatsAppWidget slug={slug} /></Suspense></>;
   return (
     <main className="flex min-h-screen items-center justify-center bg-white px-6 text-center">
       <div className="max-w-md">
