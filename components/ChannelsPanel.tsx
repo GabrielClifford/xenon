@@ -9,6 +9,7 @@ import WhatsAppChannel from '@/components/channels/WhatsAppChannel';
 import InstagramChannel from '@/components/channels/InstagramChannel';
 import FacebookChannel from '@/components/channels/FacebookChannel';
 import TikTokChannel from '@/components/channels/TikTokChannel';
+import GoogleChannel from '@/components/channels/GoogleChannel';
 
 type Biz = { id: string; slug: string; published: boolean; name?: string };
 
@@ -58,6 +59,7 @@ export default function ChannelsPanel({
   }
 
   if (channel === 'whatsapp') return <WhatsAppChannel biz={biz} onBack={() => onSelect('website')} />;
+  if (channel === 'google') return <GoogleChannel biz={biz} onBack={() => onSelect('website')} />;
   if (channel === 'tiktok') return <TikTokChannel biz={biz} onBack={() => onSelect('website')} />;
   if (channel === 'facebook') return <FacebookChannel biz={biz} onBack={() => onSelect('website')} />;
   if (channel === 'instagram') return <InstagramChannel biz={biz} onBack={() => onSelect('website')} />;

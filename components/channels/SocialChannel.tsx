@@ -12,6 +12,7 @@ export type SocialConfig = {
   id: ChannelId;
   look: ChannelLook;
   handleLabel: string;
+  rawHandle?: boolean; // keep spaces and capitals (a business name, not a username)
   handlePlaceholder: string;
   profileUrl: (handle: string) => string;
   getList: string[]; // "What you'll get"
@@ -80,7 +81,7 @@ export default function SocialChannel({ biz, cfg, onBack }: { biz: Biz; cfg: Soc
 
   async function connect() {
     if (!s) return;
-    const h = cleanHandle(handleInput);
+    const h = cfg.rawHandle ? handleInput.trim().slice(0, 80) : cleanHandle(handleInput);
     if (!h) return setErr(`Enter your ${cfg.look.name} ${cfg.handleLabel.toLowerCase()}.`);
     setErr(''); setBusy(true);
     const next = { ...s, handle: h };
