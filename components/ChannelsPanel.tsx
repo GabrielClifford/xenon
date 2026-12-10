@@ -7,6 +7,7 @@ import { channels, loadSources, sourceLabels, type ChannelId, type SourceCount }
 import { PageSkeleton } from '@/components/Skeleton';
 import WhatsAppChannel from '@/components/channels/WhatsAppChannel';
 import InstagramChannel from '@/components/channels/InstagramChannel';
+import FacebookChannel from '@/components/channels/FacebookChannel';
 
 type Biz = { id: string; slug: string; published: boolean; name?: string };
 
@@ -56,6 +57,7 @@ export default function ChannelsPanel({
   }
 
   if (channel === 'whatsapp') return <WhatsAppChannel biz={biz} onBack={() => onSelect('website')} />;
+  if (channel === 'facebook') return <FacebookChannel biz={biz} onBack={() => onSelect('website')} />;
   if (channel === 'instagram') return <InstagramChannel biz={biz} onBack={() => onSelect('website')} />;
 
   const current = channels.find((c) => c.id === channel) ?? channels[0];
