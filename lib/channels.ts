@@ -81,3 +81,31 @@ export async function saveChannel(supabase: SupabaseClient, businessId: string, 
   );
   if (error) throw error;
 }
+
+// ---------- Full Performance report (channel_report.sql) ----------
+
+export type DayRow = Totals & { d: string; profit: number };
+export type ReportProduct = { name: string; units: number; revenue: number; profit: number | null };
+export type ReportCustomer = { phone: string; orders: number; spent: number; last: string; returning: boolean };
+export type CustStat = { customers: number; returning: number };
+export type ChannelReport = { days: number; series: DayRow[]; prev: DayRow[]; products: ReportProduct[]; customers: ReportCustomer[]; cust: CustStat; prevCust: CustStat };
+
+const rows = (v: unknown): DayRow[] =>
+  Array.isArray(v) ? (v as Record<string, unknown>[]).map((p) => ({ d: String(p.d), ...totals(p), profit: num(p.profit) })) : [];
+const cs = (v: unknown): CustStat => {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  return { customers: num(o.customers), returning: num(o.returning) };
+};
+
+export async function loadReport(supabase: SupabaseClient, businessId: string, channel: ChannelId, days: number): Promise<ChannelReport> {
+  const { data, error } = await supabase.rpc('channel_report', { p_business: businessId, p_channel: channel, p_days: days });
+  if (error) throw error;
+  const o = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  const products = Array.isArray(o.products)
+    ? (o.products as Record<string, unknown>[]).map((p) => ({ name: String(p.name ?? 'Product'), units: num(p.units), revenue: num(p.revenue), profit: p.profit == null ? null : num(p.profit) }))
+    : [];
+  const customers = Array.isArray(o.customers)
+    ? (o.customers as Record<string, unknown>[]).map((c) => ({ phone: String(c.phone ?? ''), orders: num(c.orders), spent: num(c.spent), last: String(c.last ?? ''), returning: c.returning === true }))
+    : [];
+  return { days, series: rows(o.series), prev: rows(o.prev_series), products, customers, cust: cs(o.cust), prevCust: cs(o.prev_cust) };
+}
