@@ -58,14 +58,18 @@ function Spark({ values, id }: { values: number[]; id: string }) {
 
 function Tile({ icon: Icon, label, value, now, before, pts, spark, id }: { icon: ElementType; label: string; value: string; now: number; before: number; pts?: boolean; spark?: number[]; id: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"><Icon className="h-5 w-5" /></span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-slate-500">{label}</p>
-        <p className="font-display text-xl font-bold text-slate-900">{value}</p>
-        <Delta now={now} before={before} pts={pts} />
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"><Icon className="h-4 w-4" /></span>
+        <p className="text-sm leading-tight text-slate-500">{label}</p>
       </div>
-      {spark && spark.length > 1 && <Spark values={spark} id={id} />}
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-display text-xl font-bold text-slate-900">{value}</p>
+          <Delta now={now} before={before} pts={pts} />
+        </div>
+        {spark && spark.length > 1 && <Spark values={spark} id={id} />}
+      </div>
     </div>
   );
 }
@@ -173,7 +177,7 @@ export default function PerformancePanel({ businessId, channel, name, hasChats }
 
       {m && rep && tab === 'overview' && (
         <div className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <Tile id="s1" icon={ShoppingBag} label="Total sales" value={naira(m.tc.rev)} now={m.tc.rev} before={m.tp.rev} spark={m.c.map((r) => r.revenue)} />
             <Tile id="s2" icon={Box} label="Total orders" value={String(m.tc.ord)} now={m.tc.ord} before={m.tp.ord} spark={m.c.map((r) => r.orders)} />
             <Tile id="s3" icon={Users} label="Store sessions" value={String(m.tc.vis)} now={m.tc.vis} before={m.tp.vis} spark={m.c.map((r) => r.visits)} />
@@ -250,7 +254,7 @@ export default function PerformancePanel({ businessId, channel, name, hasChats }
 
       {m && rep && tab === 'customers' && (
         <div className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Tile id="c1" icon={Users} label="Customers" value={String(rep.cust.customers)} now={rep.cust.customers} before={rep.prevCust.customers} />
             <Tile id="c2" icon={UserCheck} label="Returning" value={String(rep.cust.returning)} now={rep.cust.returning} before={rep.prevCust.returning} />
             <Tile id="c3" icon={Users} label="New customers" value={String(rep.cust.customers - rep.cust.returning)} now={rep.cust.customers - rep.cust.returning} before={rep.prevCust.customers - rep.prevCust.returning} />
