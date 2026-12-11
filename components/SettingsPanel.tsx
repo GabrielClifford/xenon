@@ -38,6 +38,7 @@ import GeneralPanel from '@/components/GeneralPanel';
 import PaymentsSettings from '@/components/PaymentsSettings';
 import BillingPanel from '@/components/BillingPanel';
 import { BILLING_EVENT } from '@/components/BillingBanner';
+import CustomDomains from '@/components/CustomDomains';
 
 type PageId =
   | 'general' | 'billing' | 'users' | 'roles' | 'security' | 'payments' | 'checkout'
@@ -438,15 +439,7 @@ function DomainsPage({ user }: { user: User }) {
           slug === null && <p className="mt-2 text-sm text-slate-600">Create your website first (My website) to get your link.</p>
         )}
       </div>
-      <div className={card}>
-        <div className="flex items-center gap-3">
-          <p className="font-medium text-slate-900">Custom domain</p>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">Coming soon</span>
-        </div>
-        <p className="mt-1 text-sm text-slate-500">
-          Use your own address, like www.yourbusiness.com, instead of the Xenon link.
-        </p>
-      </div>
+      <CustomDomains user={user} />
     </div>
   );
 }
