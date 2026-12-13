@@ -127,8 +127,13 @@ export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s:
       {g('Product cards', <>
         <Seg label="Add to cart button" value={s.cards.quickAdd} options={[['always', 'Always show'], ['hover', 'On hover']]} onChange={(v) => upd((d) => { d.cards.quickAdd = v; })} />
         <BoolF label="Quick view button (opens a pop-up with options and Add to cart)" value={s.cards.quickView} onChange={(v) => upd((d) => { d.cards.quickView = v; })} />
-        <RangeF label="Corner radius" min={0} max={40} unit="px" value={s.cards.radius} onChange={(v) => upd((d) => { d.cards.radius = v; })} />
+        <RangeF label="Card corner radius (0 = sharp)" min={0} max={40} unit="px" value={s.cards.radius} onChange={(v) => upd((d) => { d.cards.radius = v; })} />
         <Seg label="Card border" value={s.cards.border} options={[['solid', 'Show'], ['none', 'Hide']]} onChange={(v) => upd((d) => { d.cards.border = v; })} />
+        <Seg label="Card shadow" value={s.cards.shadow} options={[['none', 'None'], ['subtle', 'Subtle'], ['medium', 'Medium']]} onChange={(v) => upd((d) => { d.cards.shadow = v; })} />
+        <ColorF label="Card background (empty = theme colour)" allowEmpty value={s.cards.bg} onChange={(v) => upd((d) => { d.cards.bg = v; })} />
+        <Seg label="Image shape" value={s.cards.ratio} options={[['auto', 'Per section'], ['1:1', 'Square 1:1'], ['3:4', 'Portrait 3:4'], ['4:5', 'Portrait 4:5'], ['4:3', 'Landscape 4:3']]} onChange={(v) => upd((d) => { d.cards.ratio = v; })} />
+        <Seg label="Image corners" value={s.cards.imageRadius < 0 ? 'match' : 'own'} options={[['match', 'Match card'], ['own', 'Own radius']]} onChange={(v) => upd((d) => { d.cards.imageRadius = v === 'match' ? -1 : Math.max(0, s.cards.radius); })} />
+        {s.cards.imageRadius >= 0 && <RangeF label="Image corner radius" min={0} max={40} unit="px" value={s.cards.imageRadius} onChange={(v) => upd((d) => { d.cards.imageRadius = v; })} />}
         <RangeF label="Products per row (computer)" min={2} max={6} value={s.cards.columns} onChange={(v) => upd((d) => { d.cards.columns = v; })} />
         <RangeF label="Products per row (phone)" min={1} max={3} value={s.cards.mobileColumns} onChange={(v) => upd((d) => { d.cards.mobileColumns = v; })} /></>)}
       {g('Prices', <BoolF label="Show currency code (NGN) with prices" value={s.prices.code} onChange={(v) => upd((d) => { d.prices.code = v; })} />)}

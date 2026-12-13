@@ -43,7 +43,7 @@ export type ThemeSettings = {
   inputs: { radius: number; border: number };
   popovers: { radius: number; border: number; shadow: boolean };
   prices: { code: boolean };
-  cards: { quickAdd: 'always' | 'hover'; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number };
+  cards: { quickAdd: 'always' | 'hover'; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number; imageRadius: number; ratio: 'auto' | '1:1' | '3:4' | '4:5' | '4:3'; shadow: 'none' | 'subtle' | 'medium'; bg: string };
   templates: TemplateDef[]; // saved layouts for the info pages and the product pages
   notFound: { heading: string; text: string; button: string; link: string; showCollections: boolean }; // the page shown for a wrong address
   seo: SeoSettings; // how product and collection pages are titled in search results
@@ -141,7 +141,7 @@ export const defaultSettings: ThemeSettings = {
   inputs: { radius: 8, border: 1 },
   popovers: { radius: 16, border: 1, shadow: true },
   prices: { code: false },
-  cards: { quickAdd: 'always', quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2 },
+  cards: { quickAdd: 'always', quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2, imageRadius: -1, ratio: 'auto', shadow: 'none', bg: '' },
   templates: [],
   notFound: { heading: 'Page not found', text: 'The page you are looking for does not exist or may have moved.', button: 'Continue shopping', link: '', showCollections: true },
   seo: { ...DEFAULT_SEO },
@@ -310,7 +310,7 @@ function readSettings(raw: unknown): ThemeSettings {
     inputs: { radius: num(r.inputs?.radius, 0, 30, d.inputs.radius), border: num(r.inputs?.border, 0, 4, d.inputs.border) },
     popovers: { radius: num(r.popovers?.radius, 0, 40, d.popovers.radius), border: num(r.popovers?.border, 0, 4, d.popovers.border), shadow: bool(r.popovers?.shadow, d.popovers.shadow) },
     prices: { code: bool(r.prices?.code, d.prices.code) },
-    cards: { quickAdd: oneOf(r.cards?.quickAdd, ['always', 'hover'] as const, d.cards.quickAdd), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)) },
+    cards: { quickAdd: oneOf(r.cards?.quickAdd, ['always', 'hover'] as const, d.cards.quickAdd), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)), imageRadius: num(r.cards?.imageRadius, -1, 40, d.cards.imageRadius), ratio: oneOf(r.cards?.ratio, ['auto', '1:1', '3:4', '4:5', '4:3'] as const, d.cards.ratio), shadow: oneOf(r.cards?.shadow, ['none', 'subtle', 'medium'] as const, d.cards.shadow), bg: r.cards?.bg === '' ? '' : safeColor(r.cards?.bg, d.cards.bg) },
     templates: cleanTemplates(r.templates),
     notFound: { heading: str(r.notFound?.heading, d.notFound.heading, 80), text: str(r.notFound?.text, d.notFound.text, 300), button: str(r.notFound?.button, d.notFound.button, 40), link: typeof r.notFound?.link === 'string' ? r.notFound.link.trim().slice(0, 300) : d.notFound.link, showCollections: typeof r.notFound?.showCollections === 'boolean' ? r.notFound.showCollections : d.notFound.showCollections },
     seo: { collectionTitle: str(r.seo?.collectionTitle, DEFAULT_SEO.collectionTitle, 120), collectionDesc: str(r.seo?.collectionDesc, DEFAULT_SEO.collectionDesc, 240), productTitle: str(r.seo?.productTitle, DEFAULT_SEO.productTitle, 120), productDesc: str(r.seo?.productDesc, DEFAULT_SEO.productDesc, 240) },
@@ -489,10 +489,12 @@ export function themeCss(s: ThemeSettings): string {
     `.xs-store .xs-grid{grid-template-columns:repeat(var(--xs-cols-m),minmax(0,1fr))!important}`,
     `@media(min-width:768px){.xs-store .xs-grid{grid-template-columns:repeat(${Math.min(3, s.cards.columns)},minmax(0,1fr))!important}}`,
     `@media(min-width:1024px){.xs-store .xs-grid{grid-template-columns:repeat(var(--xs-cols-d),minmax(0,1fr))!important}}`,
-    `.xs-store .xs-card{background:var(--xs-card)!important;border:${s.cards.border === 'solid' ? '1px solid var(--xs-border)' : '1px solid transparent'}!important;border-radius:${s.cards.radius}px!important;overflow:hidden;transition:transform .2s,box-shadow .2s;color:var(--xs-text)}`,
+    `.xs-store .xs-card{background:${s.cards.bg || 'var(--xs-card)'}!important;box-shadow:${s.cards.shadow === 'subtle' ? '0 1px 3px rgba(0,0,0,.10)' : s.cards.shadow === 'medium' ? '0 6px 18px rgba(0,0,0,.14)' : 'none'};border:${s.cards.border === 'solid' ? '1px solid var(--xs-border)' : '1px solid transparent'}!important;border-radius:${s.cards.radius}px!important;overflow:hidden;transition:transform .2s,box-shadow .2s;color:var(--xs-text)}`,
     `.xs-store .xs-card p{color:inherit!important}`,
     `.xs-store .xs-card .text-slate-500,.xs-store .xs-card .text-slate-400{color:var(--xs-muted)!important}`,
     `.xs-store .xs-media{background:var(--xs-border)!important;overflow:hidden}`,
+    s.cards.imageRadius >= 0 ? `.xs-store .xs-card .xs-media{border-radius:${s.cards.imageRadius}px!important}` : '',
+    s.cards.ratio !== 'auto' ? `.xs-store .xs-card .xs-media[class*="aspect-"],.xs-store .xs-card .xs-media>[class*="aspect-"]{aspect-ratio:${s.cards.ratio.replace(':', '/')}!important}` : '',
     `.xs-store .xs-media img{transition:transform .35s}`,
     hover,
     `.xs-store .xs-badge{position:absolute!important;${badgePos};border-radius:${s.badges.radius}px!important;background:${c.soldBg}!important;color:${c.soldText}!important;${s.badges.upper ? 'text-transform:uppercase;letter-spacing:.05em;' : ''}font-size:11px!important;padding:4px 10px!important}`,
