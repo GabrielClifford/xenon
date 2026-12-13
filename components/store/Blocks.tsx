@@ -34,8 +34,22 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
   const href = productHref(slug, p);
   const [qv, setQv] = useState(false);
   const [host, setHost] = useState<HTMLElement | null>(null); // the pop-up is placed inside the store wrapper so it keeps the theme colours
+  const openQv = (e: { currentTarget: EventTarget }) => { setHost((e.currentTarget as HTMLElement).closest('.xs-store') as HTMLElement | null); setQv(true); };
+  // the same button is drawn in three places; the theme setting "Add to cart placement" decides which one is shown
+  const atc = (where: 'in' | 'ov' | 'bl') => (
+    <div className={`xs-atcw xs-atcw-${where} ${where === 'in' ? '' : 'hidden'}`}>
+      {hv && !soldOut ? (
+        <button type="button" onClick={openQv} className="xs-atc"><span className="xs-atc-t">Choose options</span></button>
+      ) : (
+        <button type="button" disabled={soldOut} onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: p.id } }))} className={`xs-atc ${soldOut ? '' : 'xs-atc-add'}`}>
+          {soldOut ? <span className="xs-atc-t">Sold out</span> : <><Plus className="h-3.5 w-3.5" /><span className="xs-atc-t">Add to cart</span></>}
+        </button>
+      )}
+    </div>
+  );
   return (
-    <div className={`xs-card group flex flex-col ${width}`}>
+    <div className={`xs-cw flex flex-col ${width}`}>
+    <div className="xs-card group flex flex-1 flex-col">
       <div className="relative">
       <Link href={href} className="xs-media relative block overflow-hidden" aria-label={p.name}>
         <div className={portrait ? 'aspect-[3/4]' : 'aspect-square'}>
@@ -47,10 +61,11 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
           : p.stock !== null && p.stock <= 5 ? <span className="xs-badge">Only {p.stock} left</span> : null}
         {!soldOut && was > 0 && custom && <span className="xs-badge" style={{ top: 34 }}>{custom}</span>}
       </Link>
+        {atc('ov')}
         <button type="button" onClick={(e) => { const host = (e.currentTarget as HTMLElement).closest('.xs-store') as HTMLElement | null; setHost(host); setQv(true); }} className="xs-qv" aria-label={`Quick view: ${p.name}`}><Eye className="h-3.5 w-3.5" />Quick view</button>
       </div>
       {qv && host && createPortal(<QuickView p={p} slug={slug} onClose={() => setQv(false)} />, host)}
-      <div className="flex flex-1 flex-col pt-3">
+      <div className="xs-body flex flex-1 flex-col pt-3">
         <Link href={href} className="xs-pname line-clamp-2">{p.name}</Link>
         {p.product_type && <p className="xs-muted mt-0.5 text-xs">{p.product_type}</p>}
         <p className="mt-1.5 text-sm">
@@ -58,19 +73,10 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
           <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{hv && pricesDiffer(p) ? 'From ' : ''}{naira(hv ? lowestPrice(p) : p.price)}</span>
         </p>
         {was > 0 && <div className="xs-sale-price mt-0.5 text-[11px] font-bold uppercase tracking-wide">Save {naira(was - p.price)}</div>}
-        {hv && !soldOut ? (
-          <Link href={href} className="xs-add xs-btn-secondary mt-3 !flex !w-full !justify-center !py-2 !text-xs uppercase tracking-widest">Choose options</Link>
-        ) : (
-        <button
-          type="button"
-          disabled={soldOut}
-          onClick={() => window.dispatchEvent(new CustomEvent('xenon:add', { detail: { id: p.id } }))}
-          className="xs-add xs-btn-secondary mt-3 !w-full !justify-center !py-2 !text-xs uppercase tracking-widest disabled:opacity-40"
-        >
-          {soldOut ? 'Sold out' : <><Plus className="h-3.5 w-3.5" />Add to cart</>}
-        </button>
-        )}
+        {atc('in')}
       </div>
+    </div>
+    {atc('bl')}
     </div>
   );
 }

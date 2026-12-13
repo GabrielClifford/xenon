@@ -22,6 +22,14 @@ export const DEFAULT_SEO: SeoSettings = {
   productDesc: '',
 };
 
+// the Add to cart button on product cards (one setting set, used by every card in the store)
+export interface AtcSettings {
+  placement: 'inside' | 'below' | 'overlay' | 'hover' | 'hidden';
+  width: 'full' | 'auto'; height: number; text: string; icon: boolean; align: 'left' | 'center' | 'right'; space: number;
+  style: 'outline' | 'solid' | 'custom'; bg: string; color: string; borderColor: string; border: number; radius: number;
+}
+export const DEFAULT_ATC: AtcSettings = { placement: 'inside', width: 'full', height: 36, text: '', icon: true, align: 'center', space: 12, style: 'outline', bg: '', color: '', borderColor: '', border: 1, radius: 8 };
+
 export type ThemeSettings = {
   colors: {
     text: string; background: string; card: string; border: string; muted: string;
@@ -43,7 +51,7 @@ export type ThemeSettings = {
   inputs: { radius: number; border: number };
   popovers: { radius: number; border: number; shadow: boolean };
   prices: { code: boolean };
-  cards: { quickAdd: 'always' | 'hover'; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number; imageRadius: number; ratio: 'auto' | '1:1' | '3:4' | '4:5' | '4:3'; shadow: 'none' | 'subtle' | 'medium'; bg: string };
+  cards: { atc: AtcSettings; gap: number; padding: number; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number; imageRadius: number; ratio: 'auto' | '1:1' | '3:4' | '4:5' | '4:3'; shadow: 'none' | 'subtle' | 'medium'; bg: string };
   templates: TemplateDef[]; // saved layouts for the info pages and the product pages
   notFound: { heading: string; text: string; button: string; link: string; showCollections: boolean }; // the page shown for a wrong address
   seo: SeoSettings; // how product and collection pages are titled in search results
@@ -141,7 +149,7 @@ export const defaultSettings: ThemeSettings = {
   inputs: { radius: 8, border: 1 },
   popovers: { radius: 16, border: 1, shadow: true },
   prices: { code: false },
-  cards: { quickAdd: 'always', quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2, imageRadius: -1, ratio: 'auto', shadow: 'none', bg: '' },
+  cards: { atc: DEFAULT_ATC, gap: -1, padding: -1, quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2, imageRadius: -1, ratio: 'auto', shadow: 'none', bg: '' },
   templates: [],
   notFound: { heading: 'Page not found', text: 'The page you are looking for does not exist or may have moved.', button: 'Continue shopping', link: '', showCollections: true },
   seo: { ...DEFAULT_SEO },
@@ -258,6 +266,18 @@ export const CORNER_STYLES: { id: string; label: string; r: { btn: number; sBtn:
 ];
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const cleanAtc = (raw: unknown, legacyQuickAdd?: unknown): AtcSettings => {
+  const a = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_ATC;
+  return {
+    placement: oneOf(a.placement, ['inside', 'below', 'overlay', 'hover', 'hidden'] as const, legacyQuickAdd === 'hover' ? 'hover' : d.placement),
+    width: oneOf(a.width, ['full', 'auto'] as const, d.width), height: Math.round(num(a.height, 28, 72, d.height)),
+    text: str(a.text, d.text, 24).replace(/[^\p{L}\p{N} !?.,'&+\-]/gu, '').trim(), icon: bool(a.icon, d.icon),
+    align: oneOf(a.align, ['left', 'center', 'right'] as const, d.align), space: Math.round(num(a.space, 0, 40, d.space)),
+    style: oneOf(a.style, ['outline', 'solid', 'custom'] as const, d.style), bg: safeColor(a.bg, ''), color: safeColor(a.color, ''), borderColor: safeColor(a.borderColor, ''),
+    border: Math.round(num(a.border, 0, 4, d.border)), radius: Math.round(num(a.radius, 0, 40, d.radius)),
+  };
+};
 export const safeColor = (v: unknown, fallback = ''): string => (typeof v === 'string' && (HEX.test(v.trim()) || v.trim() === 'transparent') ? v.trim() : fallback);
 const num = (v: unknown, min: number, max: number, d: number) => {
   const n = typeof v === 'number' ? v : Number(v);
@@ -284,6 +304,7 @@ export function safeHref(v: unknown, slug = ''): string {
 function readSettings(raw: unknown): ThemeSettings {
   const d = defaultSettings;
   const r = (deepMerge(d, raw && typeof raw === 'object' ? raw : {}) as unknown) as ThemeSettings;
+  const rawCards = ((raw && typeof raw === 'object' ? (raw as Record<string, unknown>).cards : undefined) ?? {}) as Record<string, unknown>; // read before merging, so an old store's "show on hover" choice carries over
   const c = r.colors;
   const colors = {} as ThemeSettings['colors'];
   for (const k of Object.keys(d.colors) as (keyof ThemeSettings['colors'])[]) colors[k] = safeColor(c?.[k], d.colors[k]);
@@ -310,7 +331,7 @@ function readSettings(raw: unknown): ThemeSettings {
     inputs: { radius: num(r.inputs?.radius, 0, 30, d.inputs.radius), border: num(r.inputs?.border, 0, 4, d.inputs.border) },
     popovers: { radius: num(r.popovers?.radius, 0, 40, d.popovers.radius), border: num(r.popovers?.border, 0, 4, d.popovers.border), shadow: bool(r.popovers?.shadow, d.popovers.shadow) },
     prices: { code: bool(r.prices?.code, d.prices.code) },
-    cards: { quickAdd: oneOf(r.cards?.quickAdd, ['always', 'hover'] as const, d.cards.quickAdd), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)), imageRadius: num(r.cards?.imageRadius, -1, 40, d.cards.imageRadius), ratio: oneOf(r.cards?.ratio, ['auto', '1:1', '3:4', '4:5', '4:3'] as const, d.cards.ratio), shadow: oneOf(r.cards?.shadow, ['none', 'subtle', 'medium'] as const, d.cards.shadow), bg: r.cards?.bg === '' ? '' : safeColor(r.cards?.bg, d.cards.bg) },
+    cards: { atc: cleanAtc(rawCards?.atc, rawCards?.quickAdd), gap: num(r.cards?.gap, -1, 48, d.cards.gap), padding: num(r.cards?.padding, -1, 32, d.cards.padding), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)), imageRadius: num(r.cards?.imageRadius, -1, 40, d.cards.imageRadius), ratio: oneOf(r.cards?.ratio, ['auto', '1:1', '3:4', '4:5', '4:3'] as const, d.cards.ratio), shadow: oneOf(r.cards?.shadow, ['none', 'subtle', 'medium'] as const, d.cards.shadow), bg: r.cards?.bg === '' ? '' : safeColor(r.cards?.bg, d.cards.bg) },
     templates: cleanTemplates(r.templates),
     notFound: { heading: str(r.notFound?.heading, d.notFound.heading, 80), text: str(r.notFound?.text, d.notFound.text, 300), button: str(r.notFound?.button, d.notFound.button, 40), link: typeof r.notFound?.link === 'string' ? r.notFound.link.trim().slice(0, 300) : d.notFound.link, showCollections: typeof r.notFound?.showCollections === 'boolean' ? r.notFound.showCollections : d.notFound.showCollections },
     seo: { collectionTitle: str(r.seo?.collectionTitle, DEFAULT_SEO.collectionTitle, 120), collectionDesc: str(r.seo?.collectionDesc, DEFAULT_SEO.collectionDesc, 240), productTitle: str(r.seo?.productTitle, DEFAULT_SEO.productTitle, 120), productDesc: str(r.seo?.productDesc, DEFAULT_SEO.productDesc, 240) },
@@ -448,6 +469,28 @@ export function fontsHref(s: ThemeSettings): string {
 
 const fam = (n: string) => `'${n}', system-ui, sans-serif`;
 
+function atcCss(s: ThemeSettings): string[] {
+  const a = s.cards.atc, ov = a.placement === 'overlay' || a.placement === 'hover';
+  const jc = a.align === 'left' ? 'flex-start' : a.align === 'right' ? 'flex-end' : 'center';
+  const look = a.style === 'solid' ? `background:var(--xs-primary)!important;color:var(--xs-primary-text)!important;border:${s.buttons.border}px solid var(--xs-primary)!important;border-radius:${s.buttons.radius}px!important`
+    : a.style === 'custom' ? `background:${a.bg || 'transparent'}!important;color:${a.color || 'var(--xs-text)'}!important;border:${a.border}px solid ${a.borderColor || 'currentColor'}!important;border-radius:${a.radius}px!important`
+    : `background:${ov ? 'var(--xs-bg)' : 'transparent'}!important;color:var(--xs-secondary,var(--xs-text))!important;border:${Math.max(1, s.buttons.sBorder)}px solid var(--xs-secondary,var(--xs-text))!important;border-radius:${s.buttons.sRadius}px!important`;
+  const on = { inside: '.xs-atcw-in', below: '.xs-atcw-bl', overlay: '.xs-atcw-ov', hover: '.xs-atcw-ov', hidden: '' }[a.placement];
+  const label = a.text ? `.xs-store .xs-atc-add .xs-atc-t{font-size:0}.xs-store .xs-atc-add .xs-atc-t::after{content:"${a.text.replace(/["\\]/g, '')}";font-size:12px}` : '';
+  return [
+    `.xs-store .xs-atcw{display:none!important}`,
+    on ? `.xs-store ${on}{display:flex!important;justify-content:${jc}}` : '',
+    ov ? `.xs-store .xs-atcw-ov{position:absolute;left:${a.space}px;right:${a.space}px;bottom:${a.space}px;z-index:3;pointer-events:none}.xs-store .xs-atcw-ov>*{pointer-events:auto}.xs-store .xs-qv{bottom:auto!important;top:10px!important}` : `.xs-store .xs-atcw{margin-top:${a.space}px}`,
+    a.placement === 'hover' ? `@media(hover:hover){.xs-store .xs-atcw-ov{opacity:0;transition:opacity .2s}.xs-store .xs-cw:hover .xs-atcw-ov,.xs-store .xs-card:hover .xs-atcw-ov,.xs-store .xs-atcw-ov:focus-within{opacity:1}}` : '',
+    `.xs-store .xs-atc{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:${a.width === 'full' ? '100%' : 'auto'};height:${a.height}px;padding:0 18px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;text-decoration:none;cursor:pointer;white-space:nowrap;${look}}`,
+    `.xs-store .xs-atc:disabled{opacity:.4;cursor:not-allowed}`,
+    a.icon ? '' : `.xs-store .xs-atc svg{display:none}`,
+    label,
+    s.cards.gap >= 0 ? `.xs-store .xs-grid,.xs-store .xs-hscroll,.xs-store .xs-rows,.xs-store .xs-cgap{gap:${s.cards.gap}px!important}` : '',
+    s.cards.padding >= 0 ? `.xs-store .xs-body{padding:${s.cards.padding}px!important}` : '',
+  ].filter(Boolean);
+}
+
 export function themeCss(s: ThemeSettings): string {
   const c = s.colors;
   const role = (r: FontRole) => fam(s.fonts[r]);
@@ -498,7 +541,7 @@ export function themeCss(s: ThemeSettings): string {
     `.xs-store .xs-media img{transition:transform .35s}`,
     hover,
     `.xs-store .xs-badge{position:absolute!important;${badgePos};border-radius:${s.badges.radius}px!important;background:${c.soldBg}!important;color:${c.soldText}!important;${s.badges.upper ? 'text-transform:uppercase;letter-spacing:.05em;' : ''}font-size:11px!important;padding:4px 10px!important}`,
-    s.cards.quickAdd === 'hover' ? `@media(hover:hover){.xs-store .xs-card .xs-add{opacity:0;transition:opacity .2s}.xs-store .xs-card:hover .xs-add{opacity:1}}` : '',
+    ...atcCss(s),
     s.cards.quickView
       ? `.xs-store .xs-qv{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;background:var(--xs-bg);color:var(--xs-text);border:1px solid var(--xs-border);border-radius:${s.buttons.radius}px;z-index:2;cursor:pointer}@media(hover:hover){.xs-store .xs-qv{opacity:0;transition:opacity .2s}.xs-store .xs-card:hover .xs-qv,.xs-store .xs-qv:focus-visible{opacity:1}}`
       : `.xs-store .xs-qv{display:none}`,

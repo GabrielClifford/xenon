@@ -167,7 +167,7 @@ export default function CollectionView({ title, products, slug, others, current,
             <div className="py-20 text-center"><p className="xs-muted">No products match.</p>{(f.q || n > 0) && <button className="xs-btn-secondary mt-4" onClick={() => { setF(EMPTY_FILTERS); setPage(1); }}>Clear filters</button>}</div>
           ) : (
             <>
-              <div className={`mt-6 grid gap-x-3 gap-y-9 ${PH[cfg.perRowPhone]} ${MD[cfg.perRow]} ${LG[cfg.perRow]}`}>
+              <div className={`xs-cgap mt-6 grid gap-x-3 gap-y-9 ${PH[cfg.perRowPhone]} ${MD[cfg.perRow]} ${LG[cfg.perRow]}`}>
                 {shown.map((p) => <StoreCard key={p.id} p={p} slug={slug} portrait />)}
               </div>
               {cfg.paging === 'more' && shown.length < list.length && <div className="mt-10 text-center"><button className="xs-btn-secondary" onClick={() => setPage(cur + 1)}>Load more ({list.length - shown.length} left)</button></div>}

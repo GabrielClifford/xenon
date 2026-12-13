@@ -125,10 +125,13 @@ export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s:
         <RangeF label="Border thickness" min={0} max={4} unit="px" value={s.popovers.border} onChange={(v) => upd((d) => { d.popovers.border = v; })} />
         <BoolF label="Drop shadow" value={s.popovers.shadow} onChange={(v) => upd((d) => { d.popovers.shadow = v; })} /></>)}
       {g('Product cards', <>
-        <Seg label="Add to cart button" value={s.cards.quickAdd} options={[['always', 'Always show'], ['hover', 'On hover']]} onChange={(v) => upd((d) => { d.cards.quickAdd = v; })} />
         <BoolF label="Quick view button (opens a pop-up with options and Add to cart)" value={s.cards.quickView} onChange={(v) => upd((d) => { d.cards.quickView = v; })} />
         <RangeF label="Card corner radius (0 = sharp)" min={0} max={40} unit="px" value={s.cards.radius} onChange={(v) => upd((d) => { d.cards.radius = v; })} />
         <Seg label="Card border" value={s.cards.border} options={[['solid', 'Show'], ['none', 'Hide']]} onChange={(v) => upd((d) => { d.cards.border = v; })} />
+        <Seg label="Space between cards" value={s.cards.gap < 0 ? 'def' : 'own'} options={[['def', 'Default'], ['own', 'Custom']]} onChange={(v) => upd((d) => { d.cards.gap = v === 'def' ? -1 : 16; })} />
+        {s.cards.gap >= 0 && <RangeF label="Gap between cards" min={0} max={48} unit="px" value={s.cards.gap} onChange={(v) => upd((d) => { d.cards.gap = v; })} />}
+        <Seg label="Padding inside cards" value={s.cards.padding < 0 ? 'def' : 'own'} options={[['def', 'Default'], ['own', 'Custom']]} onChange={(v) => upd((d) => { d.cards.padding = v === 'def' ? -1 : 12; })} />
+        {s.cards.padding >= 0 && <RangeF label="Card padding" min={0} max={32} unit="px" value={s.cards.padding} onChange={(v) => upd((d) => { d.cards.padding = v; })} />}
         <Seg label="Card shadow" value={s.cards.shadow} options={[['none', 'None'], ['subtle', 'Subtle'], ['medium', 'Medium']]} onChange={(v) => upd((d) => { d.cards.shadow = v; })} />
         <ColorF label="Card background (empty = theme colour)" allowEmpty value={s.cards.bg} onChange={(v) => upd((d) => { d.cards.bg = v; })} />
         <Seg label="Image shape" value={s.cards.ratio} options={[['auto', 'Per section'], ['1:1', 'Square 1:1'], ['3:4', 'Portrait 3:4'], ['4:5', 'Portrait 4:5'], ['4:3', 'Landscape 4:3']]} onChange={(v) => upd((d) => { d.cards.ratio = v; })} />
@@ -136,6 +139,24 @@ export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s:
         {s.cards.imageRadius >= 0 && <RangeF label="Image corner radius" min={0} max={40} unit="px" value={s.cards.imageRadius} onChange={(v) => upd((d) => { d.cards.imageRadius = v; })} />}
         <RangeF label="Products per row (computer)" min={2} max={6} value={s.cards.columns} onChange={(v) => upd((d) => { d.cards.columns = v; })} />
         <RangeF label="Products per row (phone)" min={1} max={3} value={s.cards.mobileColumns} onChange={(v) => upd((d) => { d.cards.mobileColumns = v; })} /></>)}
+      {g('Add to cart button', <>
+        <Seg label="Placement" value={s.cards.atc.placement} options={[['inside', 'Inside card'], ['below', 'Below card'], ['overlay', 'Over image'], ['hover', 'On hover'], ['hidden', 'Hidden']]} onChange={(v) => upd((d) => { d.cards.atc.placement = v; })} />
+        {s.cards.atc.placement === 'hover' && <p className="mb-2 text-xs text-slate-500">On computers the button appears when a customer points at the card. On phones and tablets it is always shown, because they cannot hover.</p>}
+        {s.cards.atc.placement !== 'hidden' && <>
+          <Field label="Button text (empty = Add to cart)"><input className={inp} maxLength={24} value={s.cards.atc.text} onChange={(e) => upd((d) => { d.cards.atc.text = e.target.value.slice(0, 24); })} placeholder="Add to cart" /></Field>
+          <Seg label="Width" value={s.cards.atc.width} options={[['full', 'Full width'], ['auto', 'Fit text']]} onChange={(v) => upd((d) => { d.cards.atc.width = v; })} />
+          {s.cards.atc.width === 'auto' && <Seg label="Alignment" value={s.cards.atc.align} options={[['left', 'Left'], ['center', 'Center'], ['right', 'Right']]} onChange={(v) => upd((d) => { d.cards.atc.align = v; })} />}
+          <RangeF label="Height" min={28} max={72} unit="px" value={s.cards.atc.height} onChange={(v) => upd((d) => { d.cards.atc.height = v; })} />
+          <RangeF label={s.cards.atc.placement === 'overlay' || s.cards.atc.placement === 'hover' ? 'Distance from the image edges' : 'Space above the button'} min={0} max={40} unit="px" value={s.cards.atc.space} onChange={(v) => upd((d) => { d.cards.atc.space = v; })} />
+          <BoolF label="Show the cart icon" value={s.cards.atc.icon} onChange={(v) => upd((d) => { d.cards.atc.icon = v; })} />
+          <Seg label="Button colours" value={s.cards.atc.style} options={[['outline', 'Outline'], ['solid', 'Solid'], ['custom', 'Custom']]} onChange={(v) => upd((d) => { d.cards.atc.style = v; })} />
+          {s.cards.atc.style === 'custom' && <>
+            <ColorF label="Button background (empty = see-through)" allowEmpty value={s.cards.atc.bg} onChange={(v) => upd((d) => { d.cards.atc.bg = v; })} />
+            <ColorF label="Button text colour" allowEmpty value={s.cards.atc.color} onChange={(v) => upd((d) => { d.cards.atc.color = v; })} />
+            <ColorF label="Border colour (empty = text colour)" allowEmpty value={s.cards.atc.borderColor} onChange={(v) => upd((d) => { d.cards.atc.borderColor = v; })} />
+            <RangeF label="Border thickness" min={0} max={4} unit="px" value={s.cards.atc.border} onChange={(v) => upd((d) => { d.cards.atc.border = v; })} />
+            <RangeF label="Corner radius" min={0} max={40} unit="px" value={s.cards.atc.radius} onChange={(v) => upd((d) => { d.cards.atc.radius = v; })} /></>}
+        </>}</>)}
       {g('Prices', <BoolF label="Show currency code (NGN) with prices" value={s.prices.code} onChange={(v) => upd((d) => { d.prices.code = v; })} />)}
       {g('Search engines (SEO)', <>
         <p className="mb-3 text-xs text-slate-500">How your product and collection pages are titled on Google. Words in curly brackets are filled in for each page: {'{title}'}, {'{store}'}, and for products {'{price}'}, {'{type}'}, {'{vendor}'}. A product with its own search title or description (in the product editor) uses that instead. Your home page SEO is in Preferences, and each info page has its own in Pages.</p>

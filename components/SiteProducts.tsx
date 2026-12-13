@@ -520,7 +520,7 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
     setBusy(false);
     if (err) return setError(err.message);
     clearCheckoutSession(); // the order is placed, so this cart is no longer abandoned
-    void tagOrderChannel(shop.businessId, data?.order_number, form.phone);
+    void tagOrderChannel(shop.businessId, data?.order_number, form.phone); // counts the order for the channel that brought the customer
 
     const digits = form.phone.replace(/\D/g, '') || 'customer';
     const pay: PayResult = {
@@ -632,8 +632,24 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
                   const soldOut = hv ? allSoldOut(pr) : pr.stock !== null && pr.stock <= 0;
                   const qty = cart[pr.id] ?? 0;
                   const was = pr.compare_at_price && pr.compare_at_price > pr.price ? pr.compare_at_price : 0;
+                  // drawn in three places; the theme setting "Add to cart placement" shows one of them
+                  const atc = (where: 'in' | 'ov' | 'bl') => !canOrder || soldOut ? null : (
+                    <div className={`xs-atcw xs-atcw-${where} ${where === 'in' ? 'mt-3' : 'hidden'}`}>
+                      {hv ? (shop && <Link href={productHref(shop.slug, pr)} className="xs-atc flex w-full items-center justify-center rounded-lg bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700"><span className="xs-atc-t">Choose options</span></Link>)
+                        : qty === 0 ? (
+                          <button type="button" onClick={() => setQty(pr, 1)} className="xs-atc xs-atc-add w-full rounded-lg bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Plus className="h-3.5 w-3.5" /><span className="xs-atc-t">Add to cart</span></button>
+                        ) : (
+                          <div className="flex w-full items-center justify-between rounded-lg border border-slate-300 p-1">
+                            <button type="button" onClick={() => setQty(pr, qty - 1)} className="rounded-md p-2 hover:bg-slate-100" aria-label="Less"><Minus className="h-4 w-4" /></button>
+                            <span className="text-sm font-semibold">{qty}</span>
+                            <button type="button" onClick={() => setQty(pr, qty + 1)} className="rounded-md p-2 hover:bg-slate-100" aria-label="More"><Plus className="h-4 w-4" /></button>
+                          </div>
+                        )}
+                    </div>
+                  );
                   return (
-                    <div key={pr.id} className={`xs-card overflow-hidden rounded-xl border border-slate-200 bg-white ${layout === 'rows' ? 'w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]' : ''}`}>
+                    <div key={pr.id} className={`xs-cw ${layout === 'rows' ? 'w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]' : ''}`}>
+                    <div className="xs-card overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <div className={`xs-media relative ${portrait ? 'aspect-[3/4]' : 'aspect-square'} bg-slate-100`}>
                         {pr.photo_url && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -650,8 +666,9 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
                         {!soldOut && was === 0 && pr.stock !== null && pr.stock <= 5 && (
                           <span className="xs-badge absolute left-2 top-2 rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">Only {pr.stock} left</span>
                         )}
+                        {atc('ov')}
                       </div>
-                      <div className="p-3">
+                      <div className="xs-body p-3">
                         <p className="font-semibold text-slate-900">{pr.name}</p>
                         {pr.description && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{pr.description}</p>}
                         {pr.product_type && <p className="mt-0.5 text-xs text-slate-500">{pr.product_type}</p>}
@@ -663,30 +680,10 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
                         {taxCfg.enabled && taxCfg.inclusive && pr.taxable && (
                           <p className="text-[11px] text-slate-400">incl. {taxCfg.label}</p>
                         )}
-                        {canOrder && !soldOut && hv && shop && (
-                          <Link href={productHref(shop.slug, pr)} className="xs-add mt-3 block w-full rounded-lg bg-blue-600 py-2 text-center text-sm font-semibold text-white hover:bg-blue-700">Choose options</Link>
-                        )}
-                        {canOrder && !soldOut && !hv && (
-                          qty === 0 ? (
-                            <button
-                              onClick={() => setQty(pr, 1)}
-                              className="xs-add mt-3 w-full rounded-lg bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-                            >
-                              Add to cart
-                            </button>
-                          ) : (
-                            <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-300 p-1">
-                              <button onClick={() => setQty(pr, qty - 1)} className="rounded-md p-2 hover:bg-slate-100" aria-label="Less">
-                                <Minus className="h-4 w-4" />
-                              </button>
-                              <span className="text-sm font-semibold">{qty}</span>
-                              <button onClick={() => setQty(pr, qty + 1)} className="rounded-md p-2 hover:bg-slate-100" aria-label="More">
-                                <Plus className="h-4 w-4" />
-                              </button>
-                            </div>
-                          )
-                        )}
+                        {atc('in')}
                       </div>
+                    </div>
+                    {atc('bl')}
                     </div>
                   );
                 })}
