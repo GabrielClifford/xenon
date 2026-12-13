@@ -23,7 +23,7 @@ const tabs: { id: Sub; label: string }[] = [
 export default function ProductsPanel({ businessId }: { businessId: string }) {
   const [sub, setSub] = useState<Sub>('all');
   return (
-    <div className="w-full min-w-0 max-w-full space-y-5 overflow-x-clip [&_*]:[overflow-wrap:anywhere]">
+    <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-bold text-slate-900">Products</h1>
         <p className="mt-1 text-sm text-slate-500">Add what you sell, organise it into collections and keep your stock right.</p>

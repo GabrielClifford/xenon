@@ -399,7 +399,7 @@ export default function PurchaseOrderEditor({ businessId, businessName, poId, lo
       {notice && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
       <Err text={err} />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-5">
           {/* supplier + destination */}
           <section className={`${card} grid gap-4 sm:grid-cols-2`}>
