@@ -470,7 +470,7 @@ export default function DashboardPage() {
     {biz ? (
       <>
         <ProductsPanel businessId={biz.id} />
-        <CustomFieldsPanel businessId={biz.id} />
+
       </>
     ) : (
       <p className="text-sm text-slate-500">
