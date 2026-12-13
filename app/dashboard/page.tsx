@@ -93,6 +93,12 @@ export default function DashboardPage() {
     ];
     const fromUrl = window.location.hash.replace('#', '') as Tab;
     const first: Tab = valid.includes(fromUrl) ? fromUrl : 'home';
+    if (first === 'channels') {
+      try {
+        const saved = window.localStorage.getItem('xenon-channel') as ChannelId | null;
+        if (saved && channels.some((x) => x.id === saved)) setChannel(saved);
+      } catch { /* storage blocked */ }
+    }
     tabRef.current = first;
     setTabState(first);
     window.history.replaceState({ tab: first }, '', `#${first}`);
@@ -193,6 +199,7 @@ export default function DashboardPage() {
 
   function openChannel(id: ChannelId) {
     setChannel(id);
+    try { window.localStorage.setItem('xenon-channel', id); } catch { /* storage blocked */ }
     setTab('channels');
     setMoreOpen(false);
   }
@@ -504,7 +511,7 @@ export default function DashboardPage() {
 
             {isArtisan && mount('channels') && (
               <div className={`mx-auto max-w-3xl ${show('channels')}`}>
-                <ChannelsPanel user={user} channel={channel} onSelect={setChannel} />
+                <ChannelsPanel user={user} channel={channel} onSelect={(c) => { setChannel(c); try { window.localStorage.setItem('xenon-channel', c); } catch { /* storage blocked */ } }} />
               </div>
             )}
             
