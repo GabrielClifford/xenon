@@ -484,7 +484,7 @@ function atcCss(s: ThemeSettings): string[] {
     a.placement === 'hover' ? `@media(hover:hover){.xs-store .xs-atcw-ov{opacity:0;transition:opacity .2s}.xs-store .xs-cw:hover .xs-atcw-ov,.xs-store .xs-card:hover .xs-atcw-ov,.xs-store .xs-atcw-ov:focus-within{opacity:1}}` : '',
     `.xs-store .xs-atc{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:${a.width === 'full' ? '100%' : 'auto'};height:${a.height}px;padding:0 18px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;text-decoration:none;cursor:pointer;white-space:nowrap;${look}}`,
     `.xs-store .xs-atc:disabled{opacity:.4;cursor:not-allowed}`,
-    a.icon ? '' : `.xs-store .xs-atc svg{display:none}`,
+    a.icon ? `.xs-store .xs-atc svg{width:16px;height:16px;flex:none;stroke-width:2.5!important}` : `.xs-store .xs-atc svg{display:none}`,
     label,
     s.cards.gap >= 0 ? `.xs-store .xs-grid,.xs-store .xs-hscroll,.xs-store .xs-rows,.xs-store .xs-cgap{gap:${s.cards.gap}px!important}` : '',
     s.cards.padding >= 0 ? `.xs-store .xs-body{padding:${s.cards.padding}px!important}` : '',
