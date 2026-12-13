@@ -50,7 +50,7 @@ export default function CartView({ products, slug, businessId, canOrder, minOrde
     <div>
       <h1 className="xs-h2">Your cart</h1>
       {showSample && <p className="xs-muted mt-1 text-xs">Sample items, shown only in the editor.</p>}
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <ul className="divide-y" style={{ borderColor: 'var(--xs-border)' }}>
           {lines.map(({ p, qty }) => (
             <li key={p.id} className="flex gap-4 py-5" style={{ borderColor: 'var(--xs-border)' }}>

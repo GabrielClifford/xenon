@@ -93,7 +93,7 @@ export default function OrdersSettings({ businessId, bank, onBank }: { businessI
         <h2 className="text-base font-semibold">Delivery options for manual orders</h2>
         <p className="text-sm text-slate-500">Quick picks shown when you add shipping to an order.</p>
         {cfg.shipping_presets.map((p, i) => (
-          <div key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_9rem_9rem_auto]">
+          <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[1fr_9rem_9rem_auto]">
             <input className={`${field} col-span-2 sm:col-span-1`} placeholder="Name" value={p.title} onChange={(e) => set({ shipping_presets: cfg.shipping_presets.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)) })} />
             <select className={field} value={p.method} onChange={(e) => set({ shipping_presets: cfg.shipping_presets.map((x, k) => (k === i ? { ...x, method: e.target.value as Preset['method'] } : x)) })}>
               <option value="pickup">Pickup</option><option value="local">Local delivery</option><option value="shipping">Shipping</option>

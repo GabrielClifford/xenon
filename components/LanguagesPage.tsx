@@ -180,7 +180,7 @@ export default function LanguagesPage({ user, onGo }: { user: User; onGo: (id: '
       </div>
 
       <div className={`${card} !p-0 overflow-hidden`}>
-        <div className="grid grid-cols-[1fr_auto] gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3 text-xs font-semibold text-slate-600 sm:grid-cols-[1.2fr_1fr_1.2fr_auto]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3 text-xs font-semibold text-slate-600 sm:grid-cols-[1.2fr_1fr_1.2fr_auto]">
           <span>Language</span>
           <span className="hidden sm:block">Status</span>
           <span className="hidden sm:block">Domains</span>
@@ -192,7 +192,7 @@ export default function LanguagesPage({ user, onGo }: { user: User; onGo: (id: '
             const expanded = !!open[r.code];
             return (
               <div key={r.code} className="px-5 py-4">
-                <div className="grid grid-cols-[1fr_auto] items-center gap-3 sm:grid-cols-[1.2fr_1fr_1.2fr_auto]">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[1.2fr_1fr_1.2fr_auto]">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">{langName(r.code)}</p>
                     {r.isDefault && <p className="text-xs text-slate-500">Default</p>}

@@ -342,7 +342,7 @@ export default function TransferEditor({ businessId, businessName, transferId, l
       <Err text={err} />
       {lostOrigin && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">The origin was deleted. You can still receive this transfer, but cancelling cannot return stock.</p>}
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-5">
           <section className={card}>
             <div className="rounded-2xl border border-slate-200 p-4">
