@@ -48,24 +48,24 @@ function Spark({ values, id }: { values: number[]; id: string }) {
   const pts: [number, number][] = values.map((v, i) => [values.length > 1 ? (i * (W - 4)) / (values.length - 1) + 2 : W / 2, H - 4 - ((v - min) / (max - min || 1)) * (H - 10)]);
   const line = curve(pts);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-10 w-24 shrink-0" aria-hidden>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-8 w-full shrink-0 sm:h-10 sm:w-24" aria-hidden>
       <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#2563eb" stopOpacity=".22" /><stop offset="1" stopColor="#2563eb" stopOpacity="0" /></linearGradient></defs>
       {pts.length > 1 && <path d={`${line} L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z`} fill={`url(#${id})`} />}
-      <path d={line} fill="none" stroke="#2563eb" strokeWidth="1.8" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="#2563eb" strokeWidth="1.8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
 function Tile({ icon: Icon, label, value, now, before, pts, spark, id }: { icon: ElementType; label: string; value: string; now: number; before: number; pts?: boolean; spark?: number[]; id: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"><Icon className="h-4 w-4" /></span>
-        <p className="text-sm leading-tight text-slate-500">{label}</p>
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="flex items-center gap-2">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 sm:h-9 sm:w-9"><Icon className="h-4 w-4" /></span>
+        <p className="text-xs leading-tight text-slate-500 sm:text-sm">{label}</p>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-2">
+      <div className="mt-2 flex flex-col gap-2 sm:mt-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="font-display text-xl font-bold text-slate-900">{value}</p>
+          <p className="font-display text-lg font-bold text-slate-900 sm:text-xl">{value}</p>
           <Delta now={now} before={before} pts={pts} />
         </div>
         {spark && spark.length > 1 && <Spark values={spark} id={id} />}
@@ -177,7 +177,7 @@ export default function PerformancePanel({ businessId, channel, name, hasChats }
 
       {m && rep && tab === 'overview' && (
         <div className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
             <Tile id="s1" icon={ShoppingBag} label="Total sales" value={naira(m.tc.rev)} now={m.tc.rev} before={m.tp.rev} spark={m.c.map((r) => r.revenue)} />
             <Tile id="s2" icon={Box} label="Total orders" value={String(m.tc.ord)} now={m.tc.ord} before={m.tp.ord} spark={m.c.map((r) => r.orders)} />
             <Tile id="s3" icon={Users} label="Store sessions" value={String(m.tc.vis)} now={m.tc.vis} before={m.tp.vis} spark={m.c.map((r) => r.visits)} />
@@ -207,8 +207,8 @@ export default function PerformancePanel({ businessId, channel, name, hasChats }
         const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         return (
           <div className="mt-4 space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Best day</p><p className="font-display text-xl font-bold">{best && best.revenue > 0 ? naira(best.revenue) : '–'}</p><p className="text-xs text-slate-500">{best && best.revenue > 0 ? longDay(best.d) : 'No sales yet'}</p></div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+              <div className="col-span-2 rounded-xl border border-slate-200 p-4 sm:col-span-1"><p className="text-sm text-slate-500">Best day</p><p className="font-display text-xl font-bold">{best && best.revenue > 0 ? naira(best.revenue) : '–'}</p><p className="text-xs text-slate-500">{best && best.revenue > 0 ? longDay(best.d) : 'No sales yet'}</p></div>
               <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Average per day</p><p className="font-display text-xl font-bold">{naira(m.tc.rev / Math.max(1, m.c.length))}</p><Delta now={m.tc.rev} before={m.tp.rev} /></div>
               <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Profit</p><p className="font-display text-xl font-bold">{naira(m.tc.profit)}</p><Delta now={m.tc.profit} before={m.tp.profit} /></div>
             </div>
@@ -254,7 +254,7 @@ export default function PerformancePanel({ businessId, channel, name, hasChats }
 
       {m && rep && tab === 'customers' && (
         <div className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <Tile id="c1" icon={Users} label="Customers" value={String(rep.cust.customers)} now={rep.cust.customers} before={rep.prevCust.customers} />
             <Tile id="c2" icon={UserCheck} label="Returning" value={String(rep.cust.returning)} now={rep.cust.returning} before={rep.prevCust.returning} />
             <Tile id="c3" icon={Users} label="New customers" value={String(rep.cust.customers - rep.cust.returning)} now={rep.cust.customers - rep.cust.returning} before={rep.prevCust.customers - rep.prevCust.returning} />
