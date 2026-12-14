@@ -194,6 +194,46 @@ function GeneralPage({
   );
 }
 
+// the owner's own name and phone (kept in the account, not in the store details)
+function OwnerCard({ user, onUserChange }: { user: User; onUserChange: (u: User) => void }) {
+  const meta = (user.user_metadata ?? {}) as Meta;
+  const [name, setName] = useState(meta.full_name ?? '');
+  const [phone, setPhone] = useState(meta.phone ?? '');
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  async function save() {
+    setSaving(true);
+    setMsg('');
+    const { data, error } = await createClient().auth.updateUser({ data: { full_name: name.trim(), phone: phone.trim() } });
+    setSaving(false);
+    if (error) return setMsg('Could not save: ' + error.message);
+    if (data.user) onUserChange(data.user);
+    setMsg('Saved.');
+  }
+  return (
+    <div className={card}>
+      <p className="font-semibold text-slate-900">Owner details</p>
+      <p className="mb-4 text-sm text-slate-500">Your own name and phone number. Customers do not see these.</p>
+      <div className="space-y-4">
+        <div>
+          <label className={label}>Owner name</label>
+          <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label className={label}>Your phone number</label>
+          <input className={field} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </div>
+        <div>
+          <label className={label}>Email</label>
+          <input className={`${field} bg-slate-50 text-slate-500`} value={user.email ?? ''} readOnly />
+        </div>
+      </div>
+      <button onClick={save} disabled={saving} className={`${primary} mt-5`}>{saving ? 'Saving...' : 'Save'}</button>
+      <Note text={msg} />
+    </div>
+  );
+}
+
 function UsersPage({ user }: { user: User }) {
   const meta = (user.user_metadata ?? {}) as Meta;
   const name = meta.full_name || user.email || 'You';
@@ -2755,7 +2795,7 @@ export default function SettingsPanel({
     if (item.soon) return <SoonPage title={item.label} text={item.soon} />;
     switch (current) {
        case 'general':
-  return <GeneralPanel user={user} onUserChange={onUserChange} onNavigate={onNavigate} onGo={openPage} />;
+  return (<div className="space-y-5"><GeneralPanel user={user} onUserChange={onUserChange} onNavigate={onNavigate} onGo={openPage} /><OwnerCard user={user} onUserChange={onUserChange} /></div>);
       case 'billing':
         return <BillingPanel user={user} />;
       case 'users':
