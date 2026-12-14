@@ -119,6 +119,7 @@ export default function ProductEditor({ businessId, productId, onClose }: { busi
   const [taken, setTaken] = useState<Set<string>>(new Set());
   const [lists, setLists] = useState<{ cats: string[]; types: string[]; vendors: string[] }>({ cats: [], types: [], vendors: [] });
   const [slug, setSlug] = useState('');
+  const [domain, setDomain] = useState(''); // the store's connected custom domain, if there is one
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [allPrice, setAllPrice] = useState('');
@@ -131,7 +132,7 @@ export default function ProductEditor({ businessId, productId, onClose }: { busi
   const load = useCallback(async () => {
     type R = { data: unknown; error: { message: string } | null };
     const none: Promise<R> = Promise.resolve({ data: null, error: null });
-    const [prod, vars, cl, df, all, biz, mem] = (await Promise.all([
+    const [prod, vars, cl, df, all, biz, mem, dom] = (await Promise.all([
       productId ? sb.from('products').select(PRODUCT_COLS).eq('id', productId).eq('business_id', businessId).maybeSingle() : none,
       productId ? sb.from('product_variants').select(VARIANT_COLS).eq('product_id', productId).order('position', { ascending: true }) : none,
       sb.from('collections').select('id,title,kind').eq('business_id', businessId).order('title'),
@@ -139,6 +140,7 @@ export default function ProductEditor({ businessId, productId, onClose }: { busi
       sb.from('products').select('id,handle,category,product_type,vendor').eq('business_id', businessId).range(0, 4999),
       sb.from('businesses').select('slug').eq('id', businessId).maybeSingle(),
       productId ? sb.from('collection_products').select('collection_id').eq('product_id', productId) : none,
+      sb.from('custom_domains').select('domain').eq('business_id', businessId).eq('status', 'active').order('created_at').limit(1),
     ])) as R[];
 
     const first = prod.error || all.error || cl.error;
@@ -160,6 +162,7 @@ export default function ProductEditor({ businessId, productId, onClose }: { busi
     setColls(((cl.data ?? []) as Coll[]).map((c) => ({ id: c.id, title: c.title, kind: c.kind })));
     setDefs((df.data ?? []) as FieldDefinition[]);
     setSlug(((biz.data as { slug?: string } | null)?.slug ?? '') as string);
+    setDomain(((dom.data as { domain: string }[] | null)?.[0]?.domain ?? '').toLowerCase());
 
     let f: Form = { ...blank };
     let im: Img[] = [];
@@ -811,7 +814,7 @@ export default function ProductEditor({ businessId, productId, onClose }: { busi
             <div className="rounded-xl bg-slate-50 p-3">
               <p className="truncate text-sm font-medium text-blue-700">{form.seoTitle.trim() || form.name.trim() || 'Product name'}</p>
               <p className="truncate text-xs text-green-700">
-                {origin}/b/{slug || 'your-shop'}#{previewHandle}
+                {domain ? `https://${domain}/products/${previewHandle}` : `${origin}/b/${slug || 'your-shop'}/products/${previewHandle}`}
               </p>
               <p className="line-clamp-2 text-xs text-slate-600">{form.seoDesc.trim() || form.description.trim() || 'The description will show here.'}</p>
             </div>
