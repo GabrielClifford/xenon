@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import Swatches from '@/components/store/Swatches';
 import { allSoldOut, hasVariants, lowestPrice, pricesDiffer, type Variant } from '@/lib/store/variants';
 import { productHref } from '@/lib/store/collections';
 import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
@@ -669,19 +670,19 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
                         {atc('ov')}
                       </div>
                       <div className="xs-body p-3">
-                        <p className="font-semibold text-slate-900">{pr.name}</p>
+                        <p className="xs-c-name font-semibold text-slate-900">{pr.name}</p>
                         {pr.description && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{pr.description}</p>}
-                        {pr.product_type && <p className="mt-0.5 text-xs text-slate-500">{pr.product_type}</p>}
-                        <p className="xs-price mt-2 font-bold text-slate-900">
-                          {was > 0 && <span className="mr-2 text-sm font-normal text-slate-400 line-through">{naira(was)}</span>}
+                        {pr.product_type && <p className="xs-c-sub mt-0.5 text-xs text-slate-500">{pr.product_type}</p>}
+                        <p className="xs-price xs-c-price mt-2 font-bold text-slate-900">
+                          {was > 0 && <span className="xs-c-compare mr-2 text-sm font-normal text-slate-400 line-through">{naira(was)}</span>}
                           <span className={was > 0 ? 'xs-sale-price text-red-700' : ''}>{hv && pricesDiffer(pr) ? 'From ' : ''}{naira(hv ? lowestPrice(pr) : pr.price)}</span>
                         </p>
-                        {was > 0 && <div className="xs-sale-price text-[11px] font-semibold uppercase tracking-wide text-red-700">Save {naira(was - pr.price)}</div>}
+                        {was > 0 && <div className="xs-sale-price xs-c-save text-[11px] font-semibold uppercase tracking-wide text-red-700">Save {naira(was - pr.price)}</div>}
                         {taxCfg.enabled && taxCfg.inclusive && pr.taxable && (
                           <p className="text-[11px] text-slate-400">incl. {taxCfg.label}</p>
                         )}
-                        {atc('in')}
-                      </div>
+                        <Swatches p={pr} />
+                        {atc('in')}                      </div>
                     </div>
                     {atc('bl')}
                     </div>

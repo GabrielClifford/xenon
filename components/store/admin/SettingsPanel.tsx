@@ -125,6 +125,15 @@ export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s:
         <RangeF label="Border thickness" min={0} max={4} unit="px" value={s.popovers.border} onChange={(v) => upd((d) => { d.popovers.border = v; })} />
         <BoolF label="Drop shadow" value={s.popovers.shadow} onChange={(v) => upd((d) => { d.popovers.shadow = v; })} /></>)}
       {g('Product cards', <>
+        <Seg label="Card design" value={s.cards.border === 'none' && s.cards.bg === 'transparent' && s.cards.shadow === 'none' ? 'open' : s.cards.border === 'solid' && s.cards.bg === '' ? 'boxed' : 'custom'} options={[['open', 'Open (image, then text)'], ['boxed', 'Enclosed box'], ['custom', 'Custom']]} onChange={(v) => upd((d) => { if (v === 'open') { d.cards.border = 'none'; d.cards.bg = 'transparent'; d.cards.shadow = 'none'; d.cards.radius = 0; d.cards.imageRadius = -1; d.cards.padding = -1; } else if (v === 'boxed') { d.cards.border = 'solid'; d.cards.bg = ''; d.cards.shadow = 'none'; d.cards.radius = 12; d.cards.imageRadius = -1; d.cards.padding = 12; } })} />
+        <p className="mb-2 text-xs text-slate-500">Open puts the picture first and the name and price straight on the page, with no box. Enclosed wraps everything in a bordered card. Both can be fine-tuned below.</p>
+        <p className="mb-1 mt-3 text-xs font-bold uppercase text-slate-500">Show on cards</p>
+        <BoolF label="Product name" value={s.cards.show.name} onChange={(v) => upd((d) => { d.cards.show.name = v; })} />
+        <BoolF label="Line under the name (product type)" value={s.cards.show.sub} onChange={(v) => upd((d) => { d.cards.show.sub = v; })} />
+        <BoolF label="Price" value={s.cards.show.price} onChange={(v) => upd((d) => { d.cards.show.price = v; })} />
+        <BoolF label="Old price and savings" value={s.cards.show.compare} onChange={(v) => upd((d) => { d.cards.show.compare = v; })} />
+        <BoolF label="Sale and stock badges" value={s.cards.show.badges} onChange={(v) => upd((d) => { d.cards.show.badges = v; })} />
+        <BoolF label="Colour swatches (from a variant option called Color)" value={s.cards.show.swatches} onChange={(v) => upd((d) => { d.cards.show.swatches = v; })} />
         <BoolF label="Quick view button (opens a pop-up with options and Add to cart)" value={s.cards.quickView} onChange={(v) => upd((d) => { d.cards.quickView = v; })} />
         <RangeF label="Card corner radius (0 = sharp)" min={0} max={40} unit="px" value={s.cards.radius} onChange={(v) => upd((d) => { d.cards.radius = v; })} />
         <Seg label="Card border" value={s.cards.border} options={[['solid', 'Show'], ['none', 'Hide']]} onChange={(v) => upd((d) => { d.cards.border = v; })} />
@@ -133,7 +142,8 @@ export default function SettingsPanel({ s, upd, storeName = 'Your store' }: { s:
         <Seg label="Padding inside cards" value={s.cards.padding < 0 ? 'def' : 'own'} options={[['def', 'Default'], ['own', 'Custom']]} onChange={(v) => upd((d) => { d.cards.padding = v === 'def' ? -1 : 12; })} />
         {s.cards.padding >= 0 && <RangeF label="Card padding" min={0} max={32} unit="px" value={s.cards.padding} onChange={(v) => upd((d) => { d.cards.padding = v; })} />}
         <Seg label="Card shadow" value={s.cards.shadow} options={[['none', 'None'], ['subtle', 'Subtle'], ['medium', 'Medium']]} onChange={(v) => upd((d) => { d.cards.shadow = v; })} />
-        <ColorF label="Card background (empty = theme colour)" allowEmpty value={s.cards.bg} onChange={(v) => upd((d) => { d.cards.bg = v; })} />
+        <Seg label="Card background" value={s.cards.bg === 'transparent' ? 'none' : s.cards.bg === '' ? 'theme' : 'own'} options={[['none', 'None'], ['theme', 'Card colour'], ['own', 'Custom']]} onChange={(v) => upd((d) => { d.cards.bg = v === 'none' ? 'transparent' : v === 'theme' ? '' : '#ffffff'; })} />
+        {s.cards.bg !== 'transparent' && s.cards.bg !== '' && <ColorF label="Background colour" value={s.cards.bg} onChange={(v) => upd((d) => { d.cards.bg = v || '#ffffff'; })} />}
         <Seg label="Image shape" value={s.cards.ratio} options={[['auto', 'Per section'], ['1:1', 'Square 1:1'], ['3:4', 'Portrait 3:4'], ['4:5', 'Portrait 4:5'], ['4:3', 'Landscape 4:3']]} onChange={(v) => upd((d) => { d.cards.ratio = v; })} />
         <Seg label="Image corners" value={s.cards.imageRadius < 0 ? 'match' : 'own'} options={[['match', 'Match card'], ['own', 'Own radius']]} onChange={(v) => upd((d) => { d.cards.imageRadius = v === 'match' ? -1 : Math.max(0, s.cards.radius); })} />
         {s.cards.imageRadius >= 0 && <RangeF label="Image corner radius" min={0} max={40} unit="px" value={s.cards.imageRadius} onChange={(v) => upd((d) => { d.cards.imageRadius = v; })} />}

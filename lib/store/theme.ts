@@ -51,7 +51,7 @@ export type ThemeSettings = {
   inputs: { radius: number; border: number };
   popovers: { radius: number; border: number; shadow: boolean };
   prices: { code: boolean };
-  cards: { atc: AtcSettings; gap: number; padding: number; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number; imageRadius: number; ratio: 'auto' | '1:1' | '3:4' | '4:5' | '4:3'; shadow: 'none' | 'subtle' | 'medium'; bg: string };
+  cards: { show: { name: boolean; sub: boolean; price: boolean; compare: boolean; badges: boolean; swatches: boolean }; atc: AtcSettings; gap: number; padding: number; quickView: boolean; radius: number; border: 'none' | 'solid'; columns: number; mobileColumns: number; imageRadius: number; ratio: 'auto' | '1:1' | '3:4' | '4:5' | '4:3'; shadow: 'none' | 'subtle' | 'medium'; bg: string };
   templates: TemplateDef[]; // saved layouts for the info pages and the product pages
   notFound: { heading: string; text: string; button: string; link: string; showCollections: boolean }; // the page shown for a wrong address
   seo: SeoSettings; // how product and collection pages are titled in search results
@@ -149,7 +149,7 @@ export const defaultSettings: ThemeSettings = {
   inputs: { radius: 8, border: 1 },
   popovers: { radius: 16, border: 1, shadow: true },
   prices: { code: false },
-  cards: { atc: DEFAULT_ATC, gap: -1, padding: -1, quickView: true, radius: 12, border: 'solid', columns: 4, mobileColumns: 2, imageRadius: -1, ratio: 'auto', shadow: 'none', bg: '' },
+  cards: { show: { name: true, sub: true, price: true, compare: true, badges: true, swatches: false }, atc: DEFAULT_ATC, gap: -1, padding: -1, quickView: true, radius: 0, border: 'none', columns: 4, mobileColumns: 2, imageRadius: -1, ratio: 'auto', shadow: 'none', bg: 'transparent' },
   templates: [],
   notFound: { heading: 'Page not found', text: 'The page you are looking for does not exist or may have moved.', button: 'Continue shopping', link: '', showCollections: true },
   seo: { ...DEFAULT_SEO },
@@ -331,7 +331,7 @@ function readSettings(raw: unknown): ThemeSettings {
     inputs: { radius: num(r.inputs?.radius, 0, 30, d.inputs.radius), border: num(r.inputs?.border, 0, 4, d.inputs.border) },
     popovers: { radius: num(r.popovers?.radius, 0, 40, d.popovers.radius), border: num(r.popovers?.border, 0, 4, d.popovers.border), shadow: bool(r.popovers?.shadow, d.popovers.shadow) },
     prices: { code: bool(r.prices?.code, d.prices.code) },
-    cards: { atc: cleanAtc(rawCards?.atc, rawCards?.quickAdd), gap: num(r.cards?.gap, -1, 48, d.cards.gap), padding: num(r.cards?.padding, -1, 32, d.cards.padding), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)), imageRadius: num(r.cards?.imageRadius, -1, 40, d.cards.imageRadius), ratio: oneOf(r.cards?.ratio, ['auto', '1:1', '3:4', '4:5', '4:3'] as const, d.cards.ratio), shadow: oneOf(r.cards?.shadow, ['none', 'subtle', 'medium'] as const, d.cards.shadow), bg: r.cards?.bg === '' ? '' : safeColor(r.cards?.bg, d.cards.bg) },
+    cards: { show: { name: bool(rawCards?.show && (rawCards.show as Record<string, unknown>).name, d.cards.show.name), sub: bool(rawCards?.show && (rawCards.show as Record<string, unknown>).sub, d.cards.show.sub), price: bool(rawCards?.show && (rawCards.show as Record<string, unknown>).price, d.cards.show.price), compare: bool(rawCards?.show && (rawCards.show as Record<string, unknown>).compare, d.cards.show.compare), badges: bool(rawCards?.show && (rawCards.show as Record<string, unknown>).badges, d.cards.show.badges), swatches: bool(rawCards?.show && (rawCards.show as Record<string, unknown>).swatches, d.cards.show.swatches) }, atc: cleanAtc(rawCards?.atc, rawCards?.quickAdd), gap: num(r.cards?.gap, -1, 48, d.cards.gap), padding: num(r.cards?.padding, -1, 32, d.cards.padding), quickView: typeof r.cards?.quickView === 'boolean' ? r.cards.quickView : d.cards.quickView, radius: num(r.cards?.radius, 0, 40, d.cards.radius), border: oneOf(r.cards?.border, ['none', 'solid'] as const, d.cards.border), columns: Math.round(num(r.cards?.columns, 2, 6, d.cards.columns)), mobileColumns: Math.round(num(r.cards?.mobileColumns, 1, 3, d.cards.mobileColumns)), imageRadius: num(r.cards?.imageRadius, -1, 40, d.cards.imageRadius), ratio: oneOf(r.cards?.ratio, ['auto', '1:1', '3:4', '4:5', '4:3'] as const, d.cards.ratio), shadow: oneOf(r.cards?.shadow, ['none', 'subtle', 'medium'] as const, d.cards.shadow), bg: r.cards?.bg === '' ? '' : safeColor(r.cards?.bg, d.cards.bg) },
     templates: cleanTemplates(r.templates),
     notFound: { heading: str(r.notFound?.heading, d.notFound.heading, 80), text: str(r.notFound?.text, d.notFound.text, 300), button: str(r.notFound?.button, d.notFound.button, 40), link: typeof r.notFound?.link === 'string' ? r.notFound.link.trim().slice(0, 300) : d.notFound.link, showCollections: typeof r.notFound?.showCollections === 'boolean' ? r.notFound.showCollections : d.notFound.showCollections },
     seo: { collectionTitle: str(r.seo?.collectionTitle, DEFAULT_SEO.collectionTitle, 120), collectionDesc: str(r.seo?.collectionDesc, DEFAULT_SEO.collectionDesc, 240), productTitle: str(r.seo?.productTitle, DEFAULT_SEO.productTitle, 120), productDesc: str(r.seo?.productDesc, DEFAULT_SEO.productDesc, 240) },
@@ -542,6 +542,8 @@ export function themeCss(s: ThemeSettings): string {
     hover,
     `.xs-store .xs-badge{position:absolute!important;${badgePos};border-radius:${s.badges.radius}px!important;background:${c.soldBg}!important;color:${c.soldText}!important;${s.badges.upper ? 'text-transform:uppercase;letter-spacing:.05em;' : ''}font-size:11px!important;padding:4px 10px!important}`,
     ...atcCss(s),
+    ...(['name', 'sub', 'price', 'compare', 'badges'] as const).filter((k) => !s.cards.show[k]).map((k) => `.xs-store .${k === 'badges' ? 'xs-badge' : 'xs-c-' + k}${k === 'compare' ? ',.xs-store .xs-c-save' : ''}{display:none!important}`),
+    s.cards.show.swatches ? '' : `.xs-store .xs-sw{display:none!important}`,
     s.cards.quickView
       ? `.xs-store .xs-qv{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;background:var(--xs-bg);color:var(--xs-text);border:1px solid var(--xs-border);border-radius:${s.buttons.radius}px;z-index:2;cursor:pointer}@media(hover:hover){.xs-store .xs-qv{opacity:0;transition:opacity .2s}.xs-store .xs-card:hover .xs-qv,.xs-store .xs-qv:focus-visible{opacity:1}}`
       : `.xs-store .xs-qv{display:none}`,

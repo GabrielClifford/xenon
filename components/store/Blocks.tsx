@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
 import QuickView from '@/components/store/QuickView';
+import Swatches from '@/components/store/Swatches';
 import { focusOf } from '@/lib/store/focus';
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -66,13 +67,14 @@ export function StoreCard({ p, slug, portrait = true, width = '' }: { p: SitePro
       </div>
       {qv && host && createPortal(<QuickView p={p} slug={slug} onClose={() => setQv(false)} />, host)}
       <div className="xs-body flex flex-1 flex-col pt-3">
-        <Link href={href} className="xs-pname line-clamp-2">{p.name}</Link>
-        {p.product_type && <p className="xs-muted mt-0.5 text-xs">{p.product_type}</p>}
-        <p className="mt-1.5 text-sm">
-          {was > 0 && <span className="xs-muted mr-2 line-through">{naira(was)}</span>}
+        <Link href={href} className="xs-pname xs-c-name line-clamp-2">{p.name}</Link>
+        {p.product_type && <p className="xs-muted xs-c-sub mt-0.5 text-xs">{p.product_type}</p>}
+        <p className="xs-c-price mt-1.5 text-sm">
+          {was > 0 && <span className="xs-muted xs-c-compare mr-2 line-through">{naira(was)}</span>}
           <span className={`font-semibold ${was > 0 ? 'xs-sale-price' : ''}`}>{hv && pricesDiffer(p) ? 'From ' : ''}{naira(hv ? lowestPrice(p) : p.price)}</span>
         </p>
-        {was > 0 && <div className="xs-sale-price mt-0.5 text-[11px] font-bold uppercase tracking-wide">Save {naira(was - p.price)}</div>}
+        {was > 0 && <div className="xs-sale-price xs-c-save mt-0.5 text-[11px] font-bold uppercase tracking-wide">Save {naira(was - p.price)}</div>}
+        <Swatches p={p} />
         {atc('in')}
       </div>
     </div>
