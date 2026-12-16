@@ -13,7 +13,7 @@ type StateFilter = 'all' | 'attention' | 'low' | 'out' | 'ok' | 'untracked';
 type SortKey = 'name' | 'qty_asc' | 'qty_desc' | 'value_desc';
 const PAGE = 50;
 
-export default function StockView({ businessId, locs, items, onChanged }: { businessId: string; locs: Loc[]; items: Item[]; onChanged: () => void }) {
+export default function StockView({ businessId, locs, items, onChanged, onlyProducts, onlyLabel, onClearOnly }: { businessId: string; locs: Loc[]; items: Item[]; onChanged: () => void; onlyProducts?: Set<string>; onlyLabel?: string; onClearOnly?: () => void }) {
   const sb = useMemo(() => createClient(), []);
   const [loc, setLoc] = useState('all');
   const [q, setQ] = useState('');
@@ -44,12 +44,15 @@ export default function StockView({ businessId, locs, items, onChanged }: { busi
   const scope = useMemo(() => (loc === 'all' ? locs.map((l) => l.id) : [loc]), [loc, locs]);
   const cols = loc === 'all' ? locs : locs.filter((l) => l.id === loc);
 
+  // when opened from the Collections tab, only that collection's products are listed
+  const scoped = useMemo(() => (onlyProducts ? items.filter((i) => onlyProducts.has(i.productId)) : items), [items, onlyProducts]);
+
   const vendors = useMemo(() => Array.from(new Set(items.map((i) => i.vendor?.trim() ?? '').filter(Boolean))).sort(), [items]);
   const categories = useMemo(() => Array.from(new Set(items.map((i) => i.category?.trim() ?? '').filter(Boolean))).sort(), [items]);
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
-    const list = items
+    const list = scoped
       .map((i) => {
         const qty = qtyIn(i, scope);
         return { i, qty, st: stateOf(i, qty), value: i.cost === null ? 0 : qty * i.cost };
@@ -67,12 +70,11 @@ export default function StockView({ businessId, locs, items, onChanged }: { busi
     else if (sort === 'value_desc') list.sort((a, b) => b.value - a.value);
     else list.sort((a, b) => itemLabel(a.i).localeCompare(itemLabel(b.i)));
     return list;
-  }, [items, scope, q, state, vendor, category, sort]);
-
+}, [scoped, scope, q, state, vendor, category, sort]);
   useEffect(() => setLimit(PAGE), [q, state, vendor, category, sort, loc]);
 
-  const sum = useMemo(() => summarize(items, scope), [items, scope]);
-  const needing = useMemo(() => reorderGroups(items, scope).reduce((s, g) => s + g.rows.length, 0), [items, scope]);
+const sum = useMemo(() => summarize(scoped, scope), [scoped, scope]);
+  const needing = useMemo(() => reorderGroups(scoped, scope).reduce((s, g) => s + g.rows.length, 0), [scoped, scope]);
   const shown = rows.slice(0, limit);
   const allShown = shown.length > 0 && shown.every((r) => picked.has(r.i.key));
   const chosen = items.filter((i) => picked.has(i.key));
@@ -132,6 +134,17 @@ export default function StockView({ businessId, locs, items, onChanged }: { busi
         <Stat label="Low stock" value={String(sum.low)} onClick={() => setState(state === 'low' ? 'all' : 'low')} active={state === 'low'} />
         <Stat label="Out of stock" value={String(sum.out)} onClick={() => setState(state === 'out' ? 'all' : 'out')} active={state === 'out'} />
       </div>
+
+            {onlyProducts && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-100 px-4 py-2.5">
+          <p className="text-sm font-medium text-slate-800">Showing only: {onlyLabel || 'one collection'}</p>
+          {onClearOnly && (
+            <button type="button" className="text-sm font-semibold text-blue-700 hover:underline" onClick={onClearOnly}>
+              Show all products
+            </button>
+          )}
+        </div>
+      )}
 
       {notice && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
       <Err text={err} />
