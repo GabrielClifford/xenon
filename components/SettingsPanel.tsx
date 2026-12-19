@@ -38,6 +38,8 @@ import GeneralPanel from '@/components/GeneralPanel';
 import PaymentsSettings from '@/components/PaymentsSettings';
 import BillingPanel from '@/components/BillingPanel';
 import { BILLING_EVENT } from '@/components/BillingBanner';
+import UsersPanel from '@/components/team/UsersPanel';
+import { fetchMe, type Me } from '@/lib/team';
 import CustomDomains from '@/components/CustomDomains';
 
 type PageId =
@@ -122,14 +124,13 @@ function GeneralPage({
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
 
-  useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select('name,published')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => setBiz(data ?? null));
-  }, [user.id]);
+useEffect(() => {
+  createClient()
+    .from('my_businesses')
+    .select('name,published')
+    .maybeSingle()
+    .then(({ data }) => setBiz(data ?? null));
+}, [user.id]);
 
   async function save() {
     setSaving(true);
@@ -441,14 +442,13 @@ function DomainsPage({ user }: { user: User }) {
   const [copied, setCopied] = useState(false);
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
 
-  useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select('slug')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => setSlug(data?.slug ?? null));
-  }, [user.id]);
+ useEffect(() => {
+  createClient()
+    .from('my_businesses')
+    .select('slug')
+    .maybeSingle()
+    .then(({ data }) => setSlug(data?.slug ?? null));
+}, [user.id]);
 
   const link = slug ? `${origin}/b/${slug}` : '';
 
@@ -549,29 +549,28 @@ function CheckoutPage({ user }: { user: User }) {
     setOpt((o) => ({ ...o, [k]: v }));
   }
 
-  useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select(
-        'id,checkout_accepting,checkout_require_address,checkout_show_note,checkout_min_order,checkout_thank_you,checkout_options,checkout_updated_at'
-      )
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        setBizId(data?.id ?? null);
-        if (data) {
-          setBase({
-            accepting: data.checkout_accepting ?? true,
-            requireAddress: data.checkout_require_address ?? false,
-            showNote: data.checkout_show_note ?? true,
-            minOrder: Number(data.checkout_min_order) > 0 ? String(data.checkout_min_order) : '',
-            thankYou: data.checkout_thank_you ?? '',
-          });
-          setOpt(readOptions(data.checkout_options));
-          setSavedAt(data.checkout_updated_at ?? null);
-        }
-      });
-  }, [user.id]);
+useEffect(() => {
+  createClient()
+    .from('my_businesses')
+    .select(
+      'id,checkout_accepting,checkout_require_address,checkout_show_note,checkout_min_order,checkout_thank_you,checkout_options,checkout_updated_at'
+    )
+    .maybeSingle()
+    .then(({ data }) => {
+      setBizId(data?.id ?? null);
+      if (data) {
+        setBase({
+          accepting: data.checkout_accepting ?? true,
+          requireAddress: data.checkout_require_address ?? false,
+          showNote: data.checkout_show_note ?? true,
+          minOrder: Number(data.checkout_min_order) > 0 ? String(data.checkout_min_order) : '',
+          thankYou: data.checkout_thank_you ?? '',
+        });
+        setOpt(readOptions(data.checkout_options));
+        setSavedAt(data.checkout_updated_at ?? null);
+      }
+    });
+}, [user.id]);
 
   async function save() {
     if (!bizId) return;
@@ -875,21 +874,20 @@ function CustomerAccountsPage({ user }: { user: User }) {
     setCusts((data as Cust[]) ?? []);
   }
 
-  useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select('id,slug,accounts_options')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        setBizId(data?.id ?? null);
-        if (data) {
-          setSlug(data.slug);
-          setA(readAccounts(data.accounts_options));
-          loadCusts(data.id);
-        }
-      });
-  }, [user.id]);
+useEffect(() => {
+  createClient()
+    .from('my_businesses')
+    .select('id,slug,accounts_options')
+    .maybeSingle()
+    .then(({ data }) => {
+      setBizId(data?.id ?? null);
+      if (data) {
+        setSlug(data.slug);
+        setA(readAccounts(data.accounts_options));
+        loadCusts(data.id);
+      }
+    });
+}, [user.id]);
 
   async function save() {
     if (!bizId) return;
@@ -1049,21 +1047,20 @@ function TaxesPage({ user }: { user: User }) {
     setT((x) => ({ ...x, [k]: v }));
   }
 
-  useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select('id,tax_options')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        setBizId(data?.id ?? null);
-        if (data) {
-          const s = readTax(data.tax_options);
-          setT(s);
-          setRateText(String(s.rate));
-        }
-      });
-  }, [user.id]);
+useEffect(() => {
+  createClient()
+    .from('my_businesses')
+    .select('id,tax_options')
+    .maybeSingle()
+    .then(({ data }) => {
+      setBizId(data?.id ?? null);
+      if (data) {
+        const s = readTax(data.tax_options);
+        setT(s);
+        setRateText(String(s.rate));
+      }
+    });
+}, [user.id]);
 
   async function save() {
     if (!bizId) return;
@@ -1335,27 +1332,25 @@ function PoliciesPage({ user }: { user: User }) {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
-
-  useEffect(() => {
-    const sb = createClient();
-    sb.from('businesses')
-      .select('id,name,slug,phone,policies,policy_rules')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(async ({ data }) => {
-        setBizId(data?.id ?? null);
-        if (!data) return;
-        setBiz({ name: data.name, slug: data.slug, phone: data.phone ?? '' });
-        const p = readPolicies(data.policies);
-        const r = readRules(data.policy_rules);
-        setPol(p);
-        setDraftPol(p);
-        setRules(r);
-        setDraftRules(r);
-        const { data: prods } = await sb.from('products').select('category').eq('business_id', data.id);
-        setCats([...new Set((prods ?? []).map((x) => (x.category ?? '').trim()).filter(Boolean))] as string[]);
-      });
-  }, [user.id]);
+useEffect(() => {
+  const sb = createClient();
+  sb.from('my_businesses')
+    .select('id,name,slug,phone,policies,policy_rules')
+    .maybeSingle()
+    .then(async ({ data }) => {
+      setBizId(data?.id ?? null);
+      if (!data) return;
+      setBiz({ name: data.name, slug: data.slug, phone: data.phone ?? '' });
+      const p = readPolicies(data.policies);
+      const r = readRules(data.policy_rules);
+      setPol(p);
+      setDraftPol(p);
+      setRules(r);
+      setDraftRules(r);
+      const { data: prods } = await sb.from('products').select('category').eq('business_id', data.id);
+      setCats([...new Set((prods ?? []).map((x) => (x.category ?? '').trim()).filter(Boolean))] as string[]);
+    });
+}, [user.id]);
 
   async function persist(patch: Record<string, unknown>) {
     if (!bizId) return false;
@@ -1755,22 +1750,21 @@ function ShippingPage({ user }: { user: User }) {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
 
-  useEffect(() => {
-    const sb = createClient();
-    sb.from('businesses')
-      .select('id,shipping_options')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(async ({ data }) => {
-        setBizId(data?.id ?? null);
-        if (!data) return;
-        const s = readShipping(data.shipping_options);
-        setSh(s);
-        setSaved(s);
-        const { data: prods } = await sb.from('products').select('category').eq('business_id', data.id);
-        setCats([...new Set((prods ?? []).map((x) => (x.category ?? '').trim()).filter(Boolean))] as string[]);
-      });
-  }, [user.id]);
+useEffect(() => {
+  const sb = createClient();
+  sb.from('my_businesses')
+    .select('id,shipping_options')
+    .maybeSingle()
+    .then(async ({ data }) => {
+      setBizId(data?.id ?? null);
+      if (!data) return;
+      const s = readShipping(data.shipping_options);
+      setSh(s);
+      setSaved(s);
+      const { data: prods } = await sb.from('products').select('category').eq('business_id', data.id);
+      setCats([...new Set((prods ?? []).map((x) => (x.category ?? '').trim()).filter(Boolean))] as string[]);
+    });
+}, [user.id]);
 
   const dirty = JSON.stringify(sh) !== JSON.stringify(saved);
 
@@ -2178,29 +2172,28 @@ function PrivacyPage({ user, onGo }: { user: User; onGo: (id: PageId) => void })
   const [copied, setCopied] = useState(false);
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
 
-  useEffect(() => {
-    const sb = createClient();
-    sb.from('businesses')
-      .select('id,slug,privacy_options,policies')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(async ({ data }) => {
-        setBizId(data?.id ?? null);
-        if (!data) return;
-        setSlug(data.slug);
-        const po = readPrivacy(data.privacy_options);
-        setP(po);
-        setDraft(po);
-        setPol(readPolicies(data.policies));
-        const { data: rows } = await sb
-          .from('privacy_requests')
-          .select('id,name,contact,kind,details,status,created_at')
-          .eq('business_id', data.id)
-          .order('created_at', { ascending: false })
-          .limit(50);
-        setReqs((rows as PReq[]) ?? []);
-      });
-  }, [user.id]);
+useEffect(() => {
+  const sb = createClient();
+  sb.from('my_businesses')
+    .select('id,slug,privacy_options,policies')
+    .maybeSingle()
+    .then(async ({ data }) => {
+      setBizId(data?.id ?? null);
+      if (!data) return;
+      setSlug(data.slug);
+      const po = readPrivacy(data.privacy_options);
+      setP(po);
+      setDraft(po);
+      setPol(readPolicies(data.policies));
+      const { data: rows } = await sb
+        .from('privacy_requests')
+        .select('id,name,contact,kind,details,status,created_at')
+        .eq('business_id', data.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      setReqs((rows as PReq[]) ?? []);
+    });
+}, [user.id]);
 
   async function save(next: PrivacyOptions) {
     if (!bizId) return;
@@ -2645,14 +2638,13 @@ function MetafieldsPage({ user }: { user: User }) {
   const [bizId, setBizId] = useState<string | null | undefined>(undefined);
   const [tab, setTab] = useState<'fields' | 'objects'>('fields');
 
-  useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select('id')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => setBizId(data?.id ?? null));
-  }, [user.id]);
+useEffect(() => {
+  createClient()
+    .from('my_businesses')
+    .select('id')
+    .maybeSingle()
+    .then(({ data }) => setBizId(data?.id ?? null));
+}, [user.id]);
 
   if (bizId === undefined) return <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />;
   if (bizId === null) {
@@ -2688,14 +2680,13 @@ function MetafieldsPage({ user }: { user: User }) {
 function MarketsPage({ user }: { user: User }) {
   const [bizId, setBizId] = useState<string | null | undefined>(undefined);
 
-  useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select('id')
-      .eq('owner_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => setBizId(data?.id ?? null));
-  }, [user.id]);
+useEffect(() => {
+  createClient()
+    .from('my_businesses')
+    .select('id')
+    .maybeSingle()
+    .then(({ data }) => setBizId(data?.id ?? null));
+}, [user.id]);
 
   if (bizId === undefined) return <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />;
   if (bizId === null) {
@@ -2740,8 +2731,36 @@ export default function SettingsPanel({
   onLogout: () => void;
   onUserChange: (u: User) => void;
 }) {
-  const [page, setPage] = useState<PageId | null>(null); // null = list only (phone)
-  const [query, setQuery] = useState('');
+const [page, setPage] = useState<PageId | null>(null);
+const [query, setQuery] = useState('');
+const [me, setMe] = useState<Me | null>(null);
+const [meLoading, setMeLoading] = useState(true);
+
+useEffect(() => {
+  setMeLoading(true);
+  fetchMe(createClient())
+    .then(setMe)
+    .finally(() => setMeLoading(false));
+}, [user.id]);
+
+const owner = me?.role === 'owner';
+const admin = me?.role === 'administrator';
+const staff = me?.role === 'staff';
+
+const hide: PageId[] = meLoading || !me
+  ? items.map((i) => i.id)
+  : owner
+    ? ['roles']
+    : admin
+      ? items
+          .map((i) => i.id)
+          .filter((id) => !['general', 'security', 'users'].includes(id))
+      : staff
+        ? items
+            .map((i) => i.id)
+            .filter((id) => !['general', 'security'].includes(id))
+        : items.map((i) => i.id);
+
     // phone: opening a settings page adds a history step, so the back button returns to the list first
   function openPage(id: PageId) {
     setPage(id);
@@ -2783,23 +2802,36 @@ export default function SettingsPanel({
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const current: PageId = page ?? 'general';
+  const current: PageId = page && !hide.includes(page) ? page : 'general';
   const meta = (user.user_metadata ?? {}) as Meta;
   const name = meta.full_name || user.email || 'Account';
   const initials = name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const q = query.trim().toLowerCase();
-  const shown = q ? items.filter((i) => i.label.toLowerCase().includes(q)) : items;
+const list = items.filter((i) => !hide.includes(i.id));
+const shown = q ? list.filter((i) => i.label.toLowerCase().includes(q)) : list;
   const item = items.find((i) => i.id === current)!;
 
   function body() {
     if (item.soon) return <SoonPage title={item.label} text={item.soon} />;
     switch (current) {
-       case 'general':
-  return (<div className="space-y-5"><GeneralPanel user={user} onUserChange={onUserChange} onNavigate={onNavigate} onGo={openPage} /><OwnerCard user={user} onUserChange={onUserChange} /></div>);
+case 'general':
+  return (
+    <div className="space-y-5">
+      {(owner || admin) && (
+        <GeneralPanel
+          user={user}
+          onUserChange={onUserChange}
+          onNavigate={onNavigate}
+          onGo={openPage}
+        />
+      )}
+      {owner && <OwnerCard user={user} onUserChange={onUserChange} />}
+    </div>
+  );
       case 'billing':
         return <BillingPanel user={user} />;
       case 'users':
-        return <UsersPage user={user} />;
+  return <UsersPanel user={user} />;
       case 'security':
         return <SecurityPage onLogout={onLogout} />;
         case 'payments':

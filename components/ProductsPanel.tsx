@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import { allows, fetchMe, type Me } from '@/lib/team';
 import AllProducts from '@/components/products/AllProducts';
 import CollectionsPage from '@/components/products/CollectionsPage';
 import InventoryPage from '@/components/products/InventoryPage';
@@ -21,7 +23,27 @@ const tabs: { id: Sub; label: string }[] = [
 
 // The Products section.
 export default function ProductsPanel({ businessId }: { businessId: string }) {
-  const [sub, setSub] = useState<Sub>('all');
+const [pick, setSub] = useState<Sub>('all');
+const [me, setMe] = useState<Me | null>(null);
+
+useEffect(() => {
+  fetchMe(createClient()).then(setMe);
+}, []);
+
+const need: Record<Sub, 'products' | 'inventory'> = {
+  all: 'products',
+  collections: 'products',
+  inventory: 'inventory',
+  purchase: 'inventory',
+  transfers: 'inventory',
+  suppliers: 'inventory',
+};
+
+const shown = tabs.filter((t) => allows(me, need[t.id]));
+
+const sub: Sub = shown.some((t) => t.id === pick)
+  ? pick
+  : shown[0]?.id ?? 'all';
   return (
     <div className="space-y-5">
       <div>
@@ -29,7 +51,7 @@ export default function ProductsPanel({ businessId }: { businessId: string }) {
         <p className="mt-1 text-sm text-slate-500">Add what you sell, organise it into collections and keep your stock right.</p>
       </div>
       <nav className="flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Products sections">
-        {tabs.map((t) => (
+{shown.map((t) => (
           <button
             key={t.id}
             type="button"

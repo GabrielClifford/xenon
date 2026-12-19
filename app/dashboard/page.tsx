@@ -17,6 +17,7 @@ import ProductsPanel from '@/components/ProductsPanel';
 import DashboardOverview, { type Tab } from '@/components/DashboardOverview';
 import { channels, type ChannelId } from '@/lib/channels';
 import { createClient } from '@/lib/supabase/client';
+import { fetchMe, canTab, allows, type Me } from '@/lib/team';
 import AnalyticsPanel from '@/components/AnalyticsPanel';
 import MarketingPanel from '@/components/MarketingPanel';
 import SupportPanel from '@/components/SupportPanel';
@@ -51,6 +52,7 @@ const tone = (active: boolean) =>
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [tab, setTabState] = useState<Tab>('home');
   const tabRef = useRef<Tab>('home');
 
@@ -76,6 +78,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const supabase = createClient();
+fetchMe(supabase).then(setMe);
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) setUser(data.session.user);
     });
@@ -131,11 +134,10 @@ export default function DashboardPage() {
     if (!uid) return;
     const supabase = createClient();
     (async () => {
-      const { data: b } = await supabase
-        .from('businesses')
-        .select('id,name,slug,published')
-        .eq('owner_id', uid)
-        .maybeSingle();
+const { data: b } = await supabase
+  .from('my_businesses')
+  .select('id,name,slug,published')
+  .maybeSingle();
       if (!b) {
         setBiz(null);
         return;
@@ -210,12 +212,24 @@ export default function DashboardPage() {
   const isArtisan = meta.role === 'artisan';
   const name = meta.full_name || user.email || 'Account';
   const initials = name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-  const items = mainItems.filter((i) => isArtisan || !i.artisanOnly);
+const hasBusinessAccess = isArtisan || !!me;
+
+const items = mainItems.filter((i) => {
+  if (!i.artisanOnly) return true;
+  if (!hasBusinessAccess) return false;
+  return canTab(me, i.id);
+});
   const alerts = newOrders + newEnq;
   const show = (id: Tab) => (tab === id ? '' : 'hidden');
   const mount = (id: Tab) => tab === id || warm;
 
-  const pages = [...items.filter((i) => !i.soon), ...(isArtisan ? [{ id: 'website' as NavId, label: 'Online Store', icon: Globe }] : []), { id: 'settings' as NavId, label: 'Settings', icon: Settings }];
+const pages = [
+  ...items.filter((i) => !i.soon),
+  ...(hasBusinessAccess && canTab(me, 'website')
+  ? [{ id: 'website' as NavId, label: 'Online Store', icon: Globe }]
+  : []),
+  { id: 'settings' as NavId, label: 'Settings', icon: Settings },
+];
   const matches = query.trim()
     ? pages.filter((p) => p.label.toLowerCase().includes(query.trim().toLowerCase()))
     : [];
@@ -309,7 +323,7 @@ export default function DashboardPage() {
         <div className="px-2 pb-6 pt-1">{logo}</div>
         <nav className="space-y-1">{items.map(navItem)}</nav>
 
-        {isArtisan && (
+        {hasBusinessAccess && canTab(me, 'channels') && (
           <div className="mt-6">
             <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Sales channels</p>
             <div className="space-y-1">
@@ -450,77 +464,98 @@ export default function DashboardPage() {
                 <BillingPanel user={user} />
               </div>
             )}
-            {billing !== 'suspended' && (<>
-            <div className={show('home')}>
-              <DashboardOverview key={homeKey} user={user} isArtisan={isArtisan} onNavigate={setTab} />
-            </div>
+{billing !== 'suspended' && (
+  <>
+    <div className={show('home')}>
+      <DashboardOverview
+        key={homeKey}
+        user={user}
+        isArtisan={isArtisan}
+        onNavigate={setTab}
+      />
+    </div>
 
-            {isArtisan && mount('orders') && (
-              <div className={`mx-auto max-w-3xl ${show('orders')}`}>
-                <OrdersPanel user={user} active={tab === 'orders'} />
-              </div>
-            )}
-            {isArtisan && mount('website') && (
-              <div className={`mx-auto max-w-5xl ${show('website')}`}>
-                <OnlineStorePanel user={user} />
-              </div>
-            )}
-          {isArtisan && mount('products') && (
-  <div className={`mx-auto max-w-6xl space-y-10 ${show('products')}`}>
-    {biz ? (
-      <>
-        <ProductsPanel businessId={biz.id} />
-
-      </>
-    ) : (
-      <p className="text-sm text-slate-500">
-        Set up your Online Store first to add products and custom fields.
-      </p>
+    {hasBusinessAccess && canTab(me, 'orders') && mount('orders') && (
+      <div className={`mx-auto max-w-3xl ${show('orders')}`}>
+        <OrdersPanel user={user} active={tab === 'orders'} />
+      </div>
     )}
-  </div>
+
+    {hasBusinessAccess && canTab(me, 'website') && mount('website') && (
+      <div className={`mx-auto max-w-5xl ${show('website')}`}>
+        <OnlineStorePanel user={user} />
+      </div>
+    )}
+
+    {hasBusinessAccess && canTab(me, 'products') && mount('products') && (
+      <div className={`mx-auto max-w-6xl space-y-10 ${show('products')}`}>
+        {biz ? (
+          <ProductsPanel businessId={biz.id} />
+        ) : (
+          <p className="text-sm text-slate-500">
+            Set up your Online Store first to add products and custom fields.
+          </p>
+        )}
+      </div>
+    )}
+
+    {hasBusinessAccess && canTab(me, 'customers') && mount('customers') && (
+      <div className={`mx-auto max-w-3xl ${show('customers')}`}>
+        <CustomersPanel user={user} />
+      </div>
+    )}
+
+    {hasBusinessAccess && canTab(me, 'discounts') && mount('discounts') && (
+      <div className={`mx-auto max-w-3xl ${show('discounts')}`}>
+        <DiscountsPanel user={user} />
+      </div>
+    )}
+
+    {hasBusinessAccess && canTab(me, 'analytics') && mount('analytics') && (
+      <div className={show('analytics')}>
+        <AnalyticsPanel user={user} active={tab === 'analytics'} onNavigate={setTab} />
+      </div>
+    )}
+
+    {hasBusinessAccess && canTab(me, 'marketing') && mount('marketing') && (
+      <div className={`mx-auto max-w-4xl ${show('marketing')}`}>
+        <MarketingPanel user={user} onNavigate={setTab} />
+      </div>
+    )}
+
+    {hasBusinessAccess && mount('support') && (
+      <div className={`mx-auto max-w-3xl ${show('support')}`}>
+        <SupportPanel user={user} />
+      </div>
+    )}
+
+    {hasBusinessAccess && canTab(me, 'channels') && mount('channels') && (
+      <div className={`mx-auto max-w-3xl ${show('channels')}`}>
+        <ChannelsPanel
+          user={user}
+          channel={channel}
+          onSelect={(c) => {
+            setChannel(c);
+            try {
+              window.localStorage.setItem('xenon-channel', c);
+            } catch { /* storage blocked */ }
+          }}
+        />
+      </div>
+    )}
+
+    {mount('settings') && (
+      <div className={show('settings')}>
+        <SettingsPanel
+          user={user}
+          onNavigate={setTab}
+          onLogout={logout}
+          onUserChange={setUser}
+        />
+      </div>
+    )}
+  </>
 )}
-            {isArtisan && mount('customers') && (
-              <div className={`mx-auto max-w-3xl ${show('customers')}`}>
-                <CustomersPanel user={user} />
-              </div>
-            )}
-            {isArtisan && mount('discounts') && (
-              <div className={`mx-auto max-w-3xl ${show('discounts')}`}>
-                <DiscountsPanel user={user} />
-              </div>
-            )}
-
-
-            {isArtisan && mount('analytics') && (
-              <div className={show('analytics')}>
-                <AnalyticsPanel user={user} active={tab === 'analytics'} onNavigate={setTab} />
-              </div>
-            )}
-
-            {isArtisan && mount('marketing') && (
-              <div className={`mx-auto max-w-4xl ${show('marketing')}`}>
-                <MarketingPanel user={user} onNavigate={setTab} />
-              </div>
-            )}
-            
-            {isArtisan && mount('support') && (
-              <div className={`mx-auto max-w-3xl ${show('support')}`}>
-                <SupportPanel user={user} />
-              </div>
-            )}
-
-            {isArtisan && mount('channels') && (
-              <div className={`mx-auto max-w-3xl ${show('channels')}`}>
-                <ChannelsPanel user={user} channel={channel} onSelect={(c) => { setChannel(c); try { window.localStorage.setItem('xenon-channel', c); } catch { /* storage blocked */ } }} />
-              </div>
-            )}
-            
-            {mount('settings') && (
-              <div className={show('settings')}>
-                <SettingsPanel user={user} onNavigate={setTab} onLogout={logout} onUserChange={setUser} />
-              </div>
-            )}
-            </>)}
 
           </div>
         </main>
@@ -529,8 +564,8 @@ export default function DashboardPage() {
       {/* Phone bottom tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden">
         {tabBtn('home', 'Home', Home)}
-        {isArtisan && tabBtn('orders', 'Orders', ShoppingBag, newOrders)}
-        {isArtisan && tabBtn('products', 'Products', Package)}
+      {hasBusinessAccess && canTab(me, 'orders') && tabBtn('orders', 'Orders', ShoppingBag, newOrders)}
+{hasBusinessAccess && canTab(me, 'products') && tabBtn('products', 'Products', Package)}
         <button
           onClick={() => setMoreOpen(true)}
           className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-slate-500"
@@ -556,7 +591,7 @@ export default function DashboardPage() {
             <div className="space-y-1">
               {items.filter((i) => !['home', 'orders', 'website', 'products'].includes(i.id)).map(navItem)}
             </div>
-            {isArtisan && (
+            {hasBusinessAccess && canTab(me, 'channels') && (
               <>
                 <p className="px-3 pb-2 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
                   Sales channels

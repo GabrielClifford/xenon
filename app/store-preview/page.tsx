@@ -35,7 +35,10 @@ export default function StorePreview() {
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
-      const { data: b } = await supabase.from('businesses').select('*').eq('owner_id', auth.user.id).maybeSingle();
+const { data: b } = await supabase
+  .from('my_businesses')
+  .select('*')
+  .maybeSingle();
       if (!b) return;
       // test mode: the cart and checkout can be tried, but orders cannot be placed from the editor
       try { const built = buildShop(b).shop; setShop({ ...built, checkout: { ...built.checkout, accepting: false } }); } catch { setShop(undefined); }

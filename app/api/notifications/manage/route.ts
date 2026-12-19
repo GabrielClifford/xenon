@@ -32,11 +32,33 @@ type Body = {
 async function owner(req: Request, db: SupabaseClient, businessId: string) {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return null;
+
   const { data } = await db.auth.getUser(token);
   const user = data.user;
   if (!user) return null;
-  const { data: biz } = await db.from('businesses').select(BIZ_COLUMNS).eq('id', businessId).eq('owner_id', user.id).maybeSingle();
-  return biz ? { user, biz: biz as Biz } : null;
+
+  const { data: biz } = await db
+    .from('businesses')
+    .select(BIZ_COLUMNS)
+    .eq('id', businessId)
+    .maybeSingle();
+
+  if (!biz) return null;
+
+  if ((biz as Biz).owner_id !== user.id) {
+    const { data: st } = await db
+      .from('business_staff')
+      .select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .eq('role_key', 'administrator')
+      .maybeSingle();
+
+    if (!st) return null;
+  }
+
+  return { user, biz: biz as Biz };
 }
 
 async function resend(method: string, path: string, body?: object) {
