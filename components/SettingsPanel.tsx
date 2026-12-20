@@ -341,9 +341,8 @@ function PaymentsPage({ user }: { user: User }) {
 
   useEffect(() => {
     createClient()
-      .from('businesses')
+      .from('my_businesses')
       .select('id,bank_name,account_number,account_name')
-      .eq('owner_id', user.id)
       .maybeSingle()
       .then(({ data }) => {
         setBizId(data?.id ?? null);
@@ -2711,7 +2710,7 @@ useEffect(() => {
 function NotificationsPage({ user }: { user: User }) {
   const [biz, setBiz] = useState<{ id: string; name: string } | null | undefined>(undefined);
   useEffect(() => {
-    createClient().from('businesses').select('id,name').eq('owner_id', user.id).maybeSingle()
+    createClient().from('my_businesses').select('id,name').maybeSingle()
       .then(({ data }) => setBiz(data ?? null));
   }, [user.id]);
 
@@ -2752,14 +2751,8 @@ const hide: PageId[] = meLoading || !me
   : owner
     ? ['roles']
     : admin
-      ? items
-          .map((i) => i.id)
-          .filter((id) => !['general', 'security', 'users'].includes(id))
-      : staff
-        ? items
-            .map((i) => i.id)
-            .filter((id) => !['general', 'security'].includes(id))
-        : items.map((i) => i.id);
+      ? ['billing', 'domains', 'roles', 'payments']
+      : items.map((i) => i.id).filter((id) => !['general', 'security'].includes(id));
 
     // phone: opening a settings page adds a history step, so the back button returns to the list first
   function openPage(id: PageId) {
@@ -2812,6 +2805,7 @@ const shown = q ? list.filter((i) => i.label.toLowerCase().includes(q)) : list;
   const item = items.find((i) => i.id === current)!;
 
   function body() {
+    if (meLoading) return <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />;
     if (item.soon) return <SoonPage title={item.label} text={item.soon} />;
     switch (current) {
 case 'general':
@@ -2825,7 +2819,7 @@ case 'general':
           onGo={openPage}
         />
       )}
-      {owner && <OwnerCard user={user} onUserChange={onUserChange} />}
+      <OwnerCard user={user} onUserChange={onUserChange} />
     </div>
   );
       case 'billing':

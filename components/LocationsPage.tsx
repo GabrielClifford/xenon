@@ -104,9 +104,8 @@ export default function LocationsPage({ user, onGo }: { user: User; onGo: (id: '
 
   useEffect(() => {
     createClient()
-      .from('businesses')
+      .from('my_businesses')
       .select('id,locations_options')
-      .eq('owner_id', user.id)
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) {

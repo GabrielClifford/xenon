@@ -269,9 +269,8 @@ export default function VisitsOverview({
     (async () => {
       setBusy(true);
       const { data: biz } = await supabase
-        .from('businesses')
+        .from('my_businesses')
         .select('id,published')
-        .eq('owner_id', userId)
         .maybeSingle();
       if (cancelled) return;
       if (!biz) {

@@ -113,9 +113,8 @@ export default function PaymentsSettings({ user }: { user: User }) {
 
   useEffect(() => {
     createClient()
-      .from('businesses')
+      .from('my_businesses')
       .select('id,bank_name,account_number,account_name,payments_options')
-      .eq('owner_id', user.id)
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) {

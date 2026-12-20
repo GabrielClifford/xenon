@@ -40,9 +40,8 @@ export default function MarketingPanel({
   useEffect(() => {
     (async () => {
       const { data } = await createClient()
-        .from('businesses')
+        .from('my_businesses')
         .select('name,slug,published,trade,area,city')
-        .eq('owner_id', user.id)
         .maybeSingle();
       setBiz((data as Biz | null) ?? null);
     })();

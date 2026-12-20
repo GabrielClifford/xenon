@@ -46,7 +46,7 @@ export default function OrdersPanel({ user, active = true }: { user: User; activ
 
   useEffect(() => {
     (async () => {
-      const { data: b } = await supabase.from('businesses').select('id, name, slug, privacy_options, bank_name, account_number, account_name').eq('owner_id', user.id).maybeSingle();
+      const { data: b } = await supabase.from('my_businesses').select('id, name, slug, privacy_options, bank_name, account_number, account_name').maybeSingle();
       if (b) {
         bizId.current = b.id;
         setBiz({ id: b.id, name: b.name ?? '', slug: b.slug ?? '' });

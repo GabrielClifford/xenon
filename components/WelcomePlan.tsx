@@ -36,7 +36,7 @@ export default function WelcomePlan() {
       if (!live) return;
       if (!user) return router.replace('/login');
       // someone who already has a store has been here before
-      const { data: biz } = await supabase.from('businesses').select('id').eq('owner_id', user.id).maybeSingle();
+      const { data: biz } = await supabase.from('my_businesses').select('id').maybeSingle();
       if (!live) return;
       if (biz) return router.replace('/dashboard');
       setReady(true);

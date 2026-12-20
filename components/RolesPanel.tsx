@@ -45,9 +45,8 @@ export default function Roles({ user }: { user: { id: string; email?: string | n
 
   useEffect(() => {
     createClient()
-      .from('businesses')
+      .from('my_businesses')
       .select('id')
-      .eq('owner_id', user.id)
       .limit(1)
       .maybeSingle()
       .then(({ data }: { data: { id: string } | null }) => {

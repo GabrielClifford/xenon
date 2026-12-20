@@ -20,7 +20,7 @@ export default function OnlineStorePanel({ user }: { user: User }) {
   const [editing, setEditing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from('businesses').select('id, slug, name, published, phone, bank_name, store_prefs').eq('owner_id', user.id).maybeSingle();
+    const { data } = await supabase.from('my_businesses').select('id, slug, name, published, phone, bank_name, store_prefs').maybeSingle();
     setBiz((data as Biz | null) ?? null);
   }, [supabase, user.id]);
   useEffect(() => { load(); }, [load]);

@@ -198,9 +198,8 @@ export default function AnalyticsPanel({
     (async () => {
       
       const { data: biz } = await supabase
-        .from('businesses')
+        .from('my_businesses')
         .select('id,published')
-        .eq('owner_id', user.id)
         .maybeSingle();
       if (cancelled) return;
       if (!biz) {

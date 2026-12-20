@@ -32,9 +32,8 @@ export default function ChannelsPanel({
     const supabase = createClient();
     (async () => {
       const { data } = await supabase
-        .from('businesses')
+        .from('my_businesses')
         .select('id,slug,published,name')
-        .eq('owner_id', user.id)
         .maybeSingle();
       const b = (data as Biz | null) ?? null;
       setBiz(b);

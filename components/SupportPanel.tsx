@@ -71,7 +71,7 @@ export default function SupportPanel({ user }: { user: User }) {
 
   useEffect(() => {
     (async () => {
-      const { data: b } = await createClient().from('businesses').select('id').eq('owner_id', user.id).maybeSingle();
+      const { data: b } = await createClient().from('my_businesses').select('id').maybeSingle();
       setBizId(b?.id ?? null);
       await loadMsgs();
     })();

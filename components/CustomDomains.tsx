@@ -49,7 +49,7 @@ export default function CustomDomains({ user }: { user: User }) {
   }, [call]);
 
   useEffect(() => {
-    createClient().from('businesses').select('id').eq('owner_id', user.id).maybeSingle().then(async ({ data }) => {
+    createClient().from('my_businesses').select('id').maybeSingle().then(async ({ data }) => {
       setBizId(data?.id ?? null);
       if (data?.id) await load(data.id);
     });

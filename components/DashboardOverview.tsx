@@ -54,9 +54,8 @@ export default function DashboardOverview({
     const supabase = createClient();
     (async () => {
       const { data } = await supabase
-        .from('businesses')
+        .from('my_businesses')
         .select('id,slug,name,services,phone,photo_url,gallery,published,created_at,bank_name,account_number')
-        .eq('owner_id', user.id)
         .maybeSingle();
       const biz = (data as Business | null) ?? null;
       setB(biz);

@@ -720,7 +720,7 @@ export default function GeneralPanel({
 
   const load = useCallback(async () => {
     const sb = createClient();
-    const { data: b } = await sb.from('businesses').select('id,name,slug,phone,published').eq('owner_id', user.id).maybeSingle();
+    const { data: b } = await sb.from('my_businesses').select('id,name,slug,phone,published').maybeSingle();
     if (!b) {
       setBiz(null);
       setLoading(false);
@@ -766,7 +766,7 @@ export default function GeneralPanel({
   async function saveContact(name: string, phone: string, email: string): Promise<string | null> {
     if (!biz) return 'No business found.';
     const sb = createClient();
-    const { data, error: e } = await sb.from('businesses').update({ name, phone: phone || null }).eq('id', biz.id).eq('owner_id', user.id).select('id');
+    const { data, error: e } = await sb.from('businesses').update({ name, phone: phone || null }).eq('id', biz.id).select('id');
     if (e) return e.message;
     if (!data || data.length === 0) return 'Could not update your store. Please sign in again.';
     const failed = await saveProfile({ contact_email: email }, [{ action: 'Updated store contact details' }]);

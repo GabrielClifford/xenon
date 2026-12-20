@@ -39,7 +39,7 @@ export default function CustomersPanel({ user }: { user: User }) {
   useEffect(() => {
     const supabase = createClient();
     (async () => {
-      const { data: biz } = await supabase.from('businesses').select('id').eq('owner_id', user.id).maybeSingle();
+      const { data: biz } = await supabase.from('my_businesses').select('id').maybeSingle();
       if (!biz) {
         setHasBusiness(false);
         setRows([]);

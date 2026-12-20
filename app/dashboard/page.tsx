@@ -17,7 +17,7 @@ import ProductsPanel from '@/components/ProductsPanel';
 import DashboardOverview, { type Tab } from '@/components/DashboardOverview';
 import { channels, type ChannelId } from '@/lib/channels';
 import { createClient } from '@/lib/supabase/client';
-import { fetchMe, canTab, allows, type Me } from '@/lib/team';
+import { fetchMe, canTab, allows, roleLabel, type Me } from '@/lib/team';
 import AnalyticsPanel from '@/components/AnalyticsPanel';
 import MarketingPanel from '@/components/MarketingPanel';
 import SupportPanel from '@/components/SupportPanel';
@@ -209,7 +209,8 @@ const { data: b } = await supabase
   if (!user) return <div className="min-h-screen bg-slate-50" />;
 
   const meta = (user.user_metadata ?? {}) as Meta;
-  const isArtisan = meta.role === 'artisan';
+  const isArtisan = meta.role === 'artisan' || !!me;
+  const ownerView = me ? me.role === 'owner' : meta.role === 'artisan';
   const name = meta.full_name || user.email || 'Account';
   const initials = name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const hasBusinessAccess = isArtisan || !!me;
@@ -340,7 +341,7 @@ const pages = [
           </div>
         )}
 
-        {isArtisan && (
+        {ownerView && (
           <div className="mt-6 rounded-2xl bg-blue-50 p-4">
             <Crown className="h-6 w-6 text-blue-600" />
             <p className="mt-2 font-display font-bold leading-tight">Xenon Professional</p>
@@ -393,9 +394,9 @@ const pages = [
               >
                 <Search className="h-5 w-5" />
               </button>
-              {isArtisan && (
+              {isArtisan && (canTab(me, 'orders') || canTab(me, 'customers')) && (
                 <button
-                  onClick={() => go(newOrders > 0 ? 'orders' : 'customers')}
+                  onClick={() => go(newOrders > 0 && canTab(me, 'orders') ? 'orders' : canTab(me, 'customers') ? 'customers' : 'home')}
                   className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100"
                   aria-label="Notifications"
                 >
@@ -420,7 +421,7 @@ const pages = [
                     <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
                       <div className="border-b border-slate-100 px-3 pb-2 pt-1">
                         <p className="truncate text-sm font-semibold">{name}</p>
-                        <p className="text-xs text-slate-500">{isArtisan ? 'Business owner' : 'Customer'}</p>
+                        <p className="text-xs text-slate-500">{me ? roleLabel(me) : isArtisan ? 'Business owner' : 'Customer'}</p>
                       </div>
                       <button onClick={() => go('settings')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-50">
                         <Settings className="h-4 w-4" /> Settings
@@ -454,7 +455,7 @@ const pages = [
         
         <main className="min-w-0 p-4 sm:p-8">
           <div className="mx-auto max-w-6xl">
-            <BillingBanner user={user} refreshKey={tab} onOpen={bannerAction} onStatus={setBilling} />
+            {ownerView && <BillingBanner user={user} refreshKey={tab} onOpen={bannerAction} onStatus={setBilling} />}
             {billing === 'suspended' && (
               <div className="mx-auto max-w-3xl">
                 <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">

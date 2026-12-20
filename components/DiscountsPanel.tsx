@@ -42,7 +42,7 @@ export default function DiscountsPanel({ user }: { user: User }) {
 
   useEffect(() => {
     (async () => {
-      const { data: b } = await supabase.from('businesses').select('id').eq('owner_id', user.id).maybeSingle();
+      const { data: b } = await supabase.from('my_businesses').select('id').maybeSingle();
       if (b) {
         setBusinessId(b.id);
         await load(b.id);

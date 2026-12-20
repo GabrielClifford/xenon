@@ -49,9 +49,8 @@ export default function CustomerEvents({ user, businessId }: { user?: { id: stri
   useEffect(() => {
     if (businessId || !user?.id) return;
     createClient()
-      .from('businesses')
+      .from('my_businesses')
       .select('id')
-      .eq('owner_id', user.id)
       .limit(1)
       .maybeSingle()
       .then(({ data }: { data: { id: string } | null }) => {
