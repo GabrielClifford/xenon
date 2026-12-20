@@ -196,7 +196,7 @@ useEffect(() => {
 }
 
 // the owner's own name and phone (kept in the account, not in the store details)
-function OwnerCard({ user, onUserChange }: { user: User; onUserChange: (u: User) => void }) {
+function OwnerCard({ user, onUserChange, owner = true }: { user: User; onUserChange: (u: User) => void; owner?: boolean }) {
   const meta = (user.user_metadata ?? {}) as Meta;
   const [name, setName] = useState(meta.full_name ?? '');
   const [phone, setPhone] = useState(meta.phone ?? '');
@@ -213,11 +213,11 @@ function OwnerCard({ user, onUserChange }: { user: User; onUserChange: (u: User)
   }
   return (
     <div className={card}>
-      <p className="font-semibold text-slate-900">Owner details</p>
+<p className="font-semibold text-slate-900">{owner ? 'Owner details' : 'Your details'}</p>
       <p className="mb-4 text-sm text-slate-500">Your own name and phone number. Customers do not see these.</p>
       <div className="space-y-4">
         <div>
-          <label className={label}>Owner name</label>
+          <label className={label}>{owner ? 'Owner name' : 'Your name'}</label>
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div>
@@ -2819,7 +2819,7 @@ case 'general':
           onGo={openPage}
         />
       )}
-      <OwnerCard user={user} onUserChange={onUserChange} />
+<OwnerCard user={user} onUserChange={onUserChange} owner={owner} />
     </div>
   );
       case 'billing':
