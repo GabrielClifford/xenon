@@ -121,19 +121,7 @@ export default function HomePage() {
 
           <PlatformSection />
 
-        {/* Reviews */}
-      <section id="reviews" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-14">
-        <div className="grid items-center gap-8 lg:grid-cols-[300px_1fr]">
-          <div>
-            <span className={pill}>Real People. Real Results.</span>
-            <h2 className="font-display mt-4 text-3xl font-bold sm:text-4xl">What Our Users Say</h2>
-            <p className="mt-3 text-sm text-slate-300">Hear from business owners who built their websites with Xenon.</p>
-          </div>
-          <div className="min-w-0">
-            <ReviewsMarquee />
-          </div>
-        </div>
-      </section>
+             <ReviewsMarquee />
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-14">
