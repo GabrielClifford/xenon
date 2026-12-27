@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 export type Testimonial = {
   name: string;
@@ -16,6 +17,7 @@ type Props = {
   onSubmit?: (testimonial: Testimonial) => void | Promise<void>;
 };
 export default function TestimonialForm({ businessId, onSubmit }: Props) {
+  const supabase = useMemo(() => createClient(), []);
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
   const [location, setLocation] = useState("");
@@ -24,27 +26,36 @@ export default function TestimonialForm({ businessId, onSubmit }: Props) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    if (!onSubmit) {
-      setMessage("The review form needs to be connected to your database.");
-      return;
-    }
-
     setLoading(true);
     setMessage("");
 
     try {
-      await onSubmit({
-        name,
-        business,
-        location,
-        rating: Number(rating),
-        review,
-      });
+      const t = { name, business, location, rating: Number(rating), review };
 
-      setMessage("Thank you! Your review has been submitted.");
+      if (onSubmit) {
+        await onSubmit(t);
+      } else {
+        let bid = businessId;
+        if (!bid) {
+          const { data: biz } = await supabase
+            .from("my_businesses")
+            .select("id")
+            .maybeSingle();
+          bid = biz?.id;
+        }
+        if (!bid) throw new Error("No store found");
+
+        const { error } = await supabase.from("testimonials").insert({
+          business_id: bid,
+          rating: t.rating,
+          quote: t.review.trim(),
+        });
+        if (error) throw error;
+      }
+
+      setMessage("Thank you! Your review will appear once we've approved it.");
       setName("");
       setBusiness("");
       setLocation("");
@@ -56,7 +67,7 @@ export default function TestimonialForm({ businessId, onSubmit }: Props) {
       setLoading(false);
     }
   }
-
+  
   const inputClass =
     "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
