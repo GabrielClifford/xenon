@@ -31,7 +31,7 @@ const faqs: { q: string; a: string }[] = [
   },
   {
     q: 'How do my customers pay?',
-    a: 'At checkout they choose Pay on delivery, or Bank transfer if you have added your account details at the bottom of the Orders page. Payments go directly between you and your customer. Xenon does not handle the money, and card payments are not available yet.',
+    a: 'At checkout they choose Pay on delivery, or Bank transfer if you have added your account details. If you connect Paystack under Settings, then Payments, customers can also pay by card, bank transfer or USSD in a secure Paystack window. Payments go straight to your own account. Xenon does not handle the money. Check each Paystack payment in your Paystack dashboard before you deliver.',
   },
   {
     q: 'Where do I see my orders?',
