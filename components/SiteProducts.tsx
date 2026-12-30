@@ -257,6 +257,15 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const total = lines.reduce((n, l) => n + l.p.price * l.qty, 0);
 
+  // a new cart after an order: leave the old confirmation screen behind
+  useEffect(() => {
+    if (step === 'done' && count > 0) {
+      setResult(null);
+      setStep(checkoutPage ? 'details' : 'cart');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count, step]);
+
   // the theme's header talks to the cart through window events
   useEffect(() => {
     const openCart = () => { if (checkoutPage) return; if (cartHref) { router.push(cartHref); return; } setStep('cart'); setOpen(true); };
@@ -726,7 +735,7 @@ export default function SiteProducts({ products, shop, heading = 'Products', hid
                 {step === 'cart' ? 'Your cart' : step === 'details' ? 'Checkout' : step === 'done' ? 'Order placed' : 'Track your order'}
               </h3>
               {checkoutPage
-                ? <Link href={`/b/${shop?.slug ?? ''}${step === 'done' || step === 'track' ? '' : '/cart'}`} className="text-sm font-medium underline">{step === 'done' || step === 'track' ? 'Continue shopping' : 'Back to cart'}</Link>
+                ? <Link href={`/b/${shop?.slug ?? ''}${step === 'done' || step === 'track' ? '' : '/cart'}`} onClick={() => { if (step === 'done' || step === 'track') { setResult(null); setStep('details'); } }} className="text-sm font-medium underline">{step === 'done' || step === 'track' ? 'Continue shopping' : 'Back to cart'}</Link>
                 : <button onClick={closeAll} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Close">
                     <X className="h-5 w-5" />
                   </button>}
