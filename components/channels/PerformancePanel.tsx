@@ -189,7 +189,7 @@ export default function PerformancePanel({ businessId, channel, name, hasChats }
           <div className="rounded-2xl border border-slate-200 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-slate-900"><BarChart3 className="h-5 w-5 text-blue-600" />Sales overview</h3>
-              <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm">
                 {metrics.map((k) => <button key={k} onClick={() => setMetric(k)} className={`rounded-md px-3 py-1 font-medium transition ${metric === k ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-white'}`}>{metricLabel[k]}</button>)}
               </div>
             </div>
