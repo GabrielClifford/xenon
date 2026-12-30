@@ -393,7 +393,7 @@ export default function AnalyticsPanel({
         </p>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className={`${card} p-5`}>
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-semibold text-slate-900">Best-selling products</h2>
@@ -466,7 +466,7 @@ export default function AnalyticsPanel({
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <ChannelBreakdown businessId={businessId} onViewAll={() => onNavigate?.('channels')} />
         <SalesBreakdown businessId={businessId} onViewAll={() => onNavigate?.('orders')} />
       </div>

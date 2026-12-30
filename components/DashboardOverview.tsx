@@ -333,7 +333,7 @@ export default function DashboardOverview({
         )}
       </div>
 
-                <div className="grid gap-6 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="flex flex-col gap-6">
           {nextSteps}
           {b && <TopProducts businessId={b.id} onViewAll={() => onNavigate('products')} />}
